@@ -392,8 +392,8 @@ impl<'a, 'tcx> IntrinsicCallBuilderMethods<'tcx> for Builder<'a, 'tcx> {
                     self.constant_bool(self.span(), true)
                 } else {
                     let ty = layout.spirv_type(self.span(), self);
-                    let lhs = self.load(ty, args[0].immediate(), layout.align.abi);
-                    let rhs = self.load(ty, args[1].immediate(), layout.align.abi);
+                    let lhs = self.load(ty, args[0].immediate(), layout.align);
+                    let rhs = self.load(ty, args[1].immediate(), layout.align);
                     self.raw_eq_values(lhs, rhs)
                 }
             }

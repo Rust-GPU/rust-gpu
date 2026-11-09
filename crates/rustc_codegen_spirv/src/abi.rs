@@ -347,7 +347,7 @@ fn sole_structural_newtype_field<'tcx>(
     // perfectly, in every way that could potentially affect ABI.
     (layout.fields.offset(i) == Size::ZERO
         && field.size == layout.size
-        && field.align.abi == layout.align.abi
+        && field.align == layout.align
         && field.backend_repr.eq_up_to_validity(&layout.backend_repr))
     .then_some(field)
 }
@@ -441,7 +441,7 @@ impl<'tcx> ConvSpirvType<'tcx> for TyAndLayout<'tcx> {
                 SpirvType::Adt {
                     def_id: def_id_for_spirv_type_adt(*self),
                     size,
-                    align: self.align.abi,
+                    align: self.align,
                     field_types: &[a, b],
                     field_offsets: &[a_offset, b_offset],
                     field_names: if field_names.len() == 2 {
@@ -458,7 +458,7 @@ impl<'tcx> ConvSpirvType<'tcx> for TyAndLayout<'tcx> {
                     element: elem_spirv,
                     count: count.as_u32(),
                     size: self.size,
-                    align: self.align.abi,
+                    align: self.align,
                 }
                 .def(span, cx)
             }
@@ -640,7 +640,7 @@ fn trans_aggregate<'tcx>(cx: &CodegenCx<'tcx>, span: Span, ty: TyAndLayout<'tcx>
         SpirvType::Adt {
             def_id: def_id_for_spirv_type_adt(ty),
             size: Some(Size::ZERO),
-            align: ty.align.abi,
+            align: ty.align,
             field_types: &[],
             field_offsets: &[],
             field_names: None,
@@ -743,7 +743,7 @@ fn trans_struct_or_union<'tcx>(
     union_case: Option<FieldIdx>,
 ) -> Word {
     let size = if ty.is_unsized() { None } else { Some(ty.size) };
-    let align = ty.align.abi;
+    let align = ty.align;
     // FIXME(eddyb) use `AccumulateVec`s just like `rustc` itself does.
     let mut field_types = Vec::new();
     let mut field_offsets = Vec::new();
@@ -1205,7 +1205,7 @@ fn trans_intrinsic_type<'tcx>(
                 element,
                 count,
                 size: ty.size,
-                align: ty.align.abi,
+                align: ty.align,
             }
             .def(span, cx))
         }

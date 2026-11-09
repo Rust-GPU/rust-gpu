@@ -665,7 +665,7 @@ impl<'tcx> CodegenCx<'tcx> {
                             bx.load(
                                 entry_arg_abi.layout.spirv_type(hir_param.ty_span, bx),
                                 value_ptr.unwrap(),
-                                entry_arg_abi.layout.align.abi,
+                                entry_arg_abi.layout.align,
                             )
                         }
                         Err(SpecConstant { .. }) => {
