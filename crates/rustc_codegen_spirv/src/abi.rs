@@ -1,7 +1,7 @@
 //! This file is responsible for translation from rustc tys (`TyAndLayout`) to spir-v types. It's
 //! surprisingly difficult.
 
-use crate::attr::{AggregatedSpirvAttributes, IntrinsicType};
+use crate::attr::{AggregatedSpirvAttributes, IntrinsicType, TyCtxtAttrExt};
 use crate::codegen_cx::CodegenCx;
 use crate::maybe_pqp_cg_ssa::traits::ConstCodegenMethods as _;
 use crate::spirv_type::{SpirvType, name_type_id};
