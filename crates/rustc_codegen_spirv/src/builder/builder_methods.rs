@@ -590,22 +590,14 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
             .lookup_type(pat.ty)
             .sizeof(self)
             .expect("Memset on unsized values not supported");
-        let count = size_bytes / size_elem.bytes();
-        if !size_bytes.is_multiple_of(size_elem.bytes()) {
+        if size_bytes != size_elem.bytes() {
             self.err(format!(
                 "memset of {size_bytes} bytes into `{}` is not supported yet",
                 self.debug_type(pat.ty)
             ));
+            return;
         }
-        if count == 1 {
-            self.store(pat, ptr, Align::from_bytes(0).unwrap());
-        } else {
-            for index in 0..count {
-                let const_index = self.constant_u32(self.span(), index as u32);
-                let gep_ptr = self.inbounds_gep(pat.ty, ptr, &[const_index]);
-                self.store(pat, gep_ptr, Align::from_bytes(0).unwrap());
-            }
-        }
+        self.store(pat, ptr, Align::from_bytes(0).unwrap());
     }
 
     // TODO: Test this is correct
@@ -3005,7 +2997,9 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
             return;
         }
         if self.builder.lookup_const(fill_byte) == Some(SpirvConst::Undef) {
-            // Nothing to do: the fill leaves the memory uninitialized.
+            // Nothing to do: storing an undefined value can result in any value,
+            // including the one already there. `rustc_codegen_ssa` itself emits
+            // nothing for the non-repeat form (`x = MaybeUninit::uninit()`).
             return;
         }
 
