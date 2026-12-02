@@ -11,6 +11,7 @@ use rspirv::dr::Operand;
 use rspirv::spirv::GlslStd450Op as GLOp;
 use rustc_abi::Align;
 use rustc_codegen_ssa::RetagInfo;
+use rustc_codegen_ssa::common::IntPredicate;
 use rustc_codegen_ssa::mir::IntrinsicResult;
 use rustc_codegen_ssa::mir::operand::{OperandRef, OperandValue};
 use rustc_codegen_ssa::mir::place::{PlaceRef, PlaceValue};
@@ -58,6 +59,39 @@ impl Builder<'_, '_> {
         let sign_masked = self.and(sign_bits, mask_sign);
         let result_bits = self.or(val_masked, sign_masked);
         self.bitcast(result_bits, val.ty)
+    }
+
+    /// Bitwise equality of two values of the same type, as required by `raw_eq`.
+    ///
+    /// Only types `core` calls `raw_eq` with are supported: (nested) arrays of integers and
+    /// `bool`s (the `BytewiseEq` types). Arrays are compared element by element.
+    fn raw_eq_values(&mut self, lhs: SpirvValue, rhs: SpirvValue) -> SpirvValue {
+        assert_ty_eq!(self, lhs.ty, rhs.ty);
+        let count = match self.lookup_type(lhs.ty) {
+            SpirvType::Bool | SpirvType::Integer(..) => {
+                return self.icmp(IntPredicate::IntEQ, lhs, rhs);
+            }
+            SpirvType::Array { count, .. } => self
+                .builder
+                .lookup_const_scalar(count)
+                .expect("array count is always a constant"),
+            other => {
+                let bool_ty = SpirvType::Bool.def(self.span(), self);
+                return self.undef_zombie(
+                    bool_ty,
+                    &format!("raw_eq not implemented for {}", other.debug(lhs.ty, self)),
+                );
+            }
+        };
+
+        let mut result = self.constant_bool(self.span(), true);
+        for i in 0..count as u64 {
+            let lhs_element = self.extract_value(lhs, i);
+            let rhs_element = self.extract_value(rhs, i);
+            let element_eq = self.raw_eq_values(lhs_element, rhs_element);
+            result = self.and(result, element_eq);
+        }
+        result
     }
 }
 
@@ -357,6 +391,18 @@ impl<'a, 'tcx> IntrinsicCallBuilderMethods<'tcx> for Builder<'a, 'tcx> {
             }
 
             sym::compare_bytes => self.undef_zombie(ret_ty, "memcmp not implemented"),
+
+            sym::raw_eq => {
+                let layout = self.layout_of(fn_args.type_at(0));
+                if layout.is_zst() {
+                    self.constant_bool(self.span(), true)
+                } else {
+                    let ty = layout.spirv_type(self.span(), self);
+                    let lhs = self.load(ty, args[0].immediate(), layout.align.abi);
+                    let rhs = self.load(ty, args[1].immediate(), layout.align.abi);
+                    self.raw_eq_values(lhs, rhs)
+                }
+            }
 
             _ => {
                 // Call the fallback body instead of generating the intrinsic code
