@@ -64,7 +64,7 @@ mod transpile {
                 ShaderError {
                     source: String::new(),
                     label: None,
-                    inner: Box::new(err),
+                    inner: err,
                 }
             ))
         })?;

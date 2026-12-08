@@ -85,6 +85,7 @@ async fn run(
             label: None,
             required_features,
             required_limits,
+            default_queue: Default::default(),
             experimental_features: if options.force_spirv_passthru {
                 unsafe { ExperimentalFeatures::enabled() }
             } else {
