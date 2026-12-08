@@ -8,12 +8,13 @@ use spirv_std::spirv;
 
 #[spirv(compute(threads(1)))]
 pub fn main(
-    #[spirv(descriptor_set = 0, binding = 0, storage_buffer)] input: &[u32; 16],
-    #[spirv(descriptor_set = 0, binding = 1, storage_buffer)] output: &mut [u32; 4],
+    #[spirv(descriptor_set = 0, binding = 0, storage_buffer)] input_a: &[u32; 16],
+    #[spirv(descriptor_set = 0, binding = 1, storage_buffer)] input_b: &[u32; 16],
+    #[spirv(descriptor_set = 0, binding = 2, storage_buffer)] output: &mut [u32; 4],
 ) {
-    let a = *input;
-    let mut b = a;
-    b[3] ^= 1;
+    // Both inputs are unknown at compile time, so comparisons can't be optimized away
+    let a = *input_a;
+    let b = *input_b;
 
     let a_bytes = [a[0] as u8, a[1] as u8, a[2] as u8, a[3] as u8];
     let b_bytes = [b[0] as u8, b[1] as u8, b[2] as u8, b[3] as u8];
