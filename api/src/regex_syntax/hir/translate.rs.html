@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `/Users/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-syntax-0.8.11/src/hir/translate.rs`."><title>translate.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-0c87338a.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="regex_syntax" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.0-nightly (d453bdd8f 2026-08-14)" data-channel="nightly" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">regex_syntax/hir/</div>translate.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">/*!
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `/Users/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-syntax-0.8.12/src/hir/translate.rs`."><title>translate.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-0c87338a.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="regex_syntax" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.0-nightly (d453bdd8f 2026-08-14)" data-channel="nightly" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">regex_syntax/hir/</div>translate.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">/*!
 <a href=#2 id=2 data-nosnippet>2</a>Defines a translator that converts an `Ast` to an `Hir`.
 <a href=#3 id=3 data-nosnippet>3</a>*/
 <a href=#4 id=4 data-nosnippet>4</a>
@@ -3645,101 +3645,107 @@
 <a href=#3645 id=3645 data-nosnippet>3645</a>                hir_alt(<span class="macro">vec!</span>[hir_lit(<span class="string">"foo"</span>), hir_lit(<span class="string">"foobar"</span>)]),
 <a href=#3646 id=3646 data-nosnippet>3646</a>            ]),
 <a href=#3647 id=3647 data-nosnippet>3647</a>        );
-<a href=#3648 id=3648 data-nosnippet>3648</a>    }
-<a href=#3649 id=3649 data-nosnippet>3649</a>
-<a href=#3650 id=3650 data-nosnippet>3650</a>    <span class="attr">#[test]
-<a href=#3651 id=3651 data-nosnippet>3651</a>    </span><span class="kw">fn </span>regression_alt_empty_concat() {
-<a href=#3652 id=3652 data-nosnippet>3652</a>        <span class="kw">use </span><span class="kw">crate</span>::ast::{<span class="self">self</span>, Ast};
-<a href=#3653 id=3653 data-nosnippet>3653</a>
-<a href=#3654 id=3654 data-nosnippet>3654</a>        <span class="kw">let </span>span = Span::splat(Position::new(<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>));
-<a href=#3655 id=3655 data-nosnippet>3655</a>        <span class="kw">let </span>ast = Ast::alternation(ast::Alternation {
-<a href=#3656 id=3656 data-nosnippet>3656</a>            span,
-<a href=#3657 id=3657 data-nosnippet>3657</a>            asts: <span class="macro">vec!</span>[Ast::concat(ast::Concat { span, asts: <span class="macro">vec!</span>[] })],
-<a href=#3658 id=3658 data-nosnippet>3658</a>        });
+<a href=#3648 id=3648 data-nosnippet>3648</a>        <span class="comment">// Tests that we don't lift a common prefix that can match more than
+<a href=#3649 id=3649 data-nosnippet>3649</a>        // one way, since that changes which branch leftmost-first prefers. A
+<a href=#3650 id=3650 data-nosnippet>3650</a>        // literal before it is still lifted.
+<a href=#3651 id=3651 data-nosnippet>3651</a>        </span><span class="macro">assert_eq!</span>(t(<span class="string">"ab*b|ab*c"</span>), t(<span class="string">"a(?:b*b|b*c)"</span>));
+<a href=#3652 id=3652 data-nosnippet>3652</a>        <span class="macro">assert_ne!</span>(t(<span class="string">"ab*b|ab*c"</span>), t(<span class="string">"ab*(?:b|c)"</span>));
+<a href=#3653 id=3653 data-nosnippet>3653</a>        <span class="macro">assert_ne!</span>(t(<span class="string">"a*?b|a*?a"</span>), t(<span class="string">"a*?(?:b|a)"</span>));
+<a href=#3654 id=3654 data-nosnippet>3654</a>    }
+<a href=#3655 id=3655 data-nosnippet>3655</a>
+<a href=#3656 id=3656 data-nosnippet>3656</a>    <span class="attr">#[test]
+<a href=#3657 id=3657 data-nosnippet>3657</a>    </span><span class="kw">fn </span>regression_alt_empty_concat() {
+<a href=#3658 id=3658 data-nosnippet>3658</a>        <span class="kw">use </span><span class="kw">crate</span>::ast::{<span class="self">self</span>, Ast};
 <a href=#3659 id=3659 data-nosnippet>3659</a>
-<a href=#3660 id=3660 data-nosnippet>3660</a>        <span class="kw">let </span><span class="kw-2">mut </span>t = Translator::new();
-<a href=#3661 id=3661 data-nosnippet>3661</a>        <span class="macro">assert_eq!</span>(<span class="prelude-val">Ok</span>(Hir::empty()), t.translate(<span class="string">""</span>, <span class="kw-2">&amp;</span>ast));
-<a href=#3662 id=3662 data-nosnippet>3662</a>    }
-<a href=#3663 id=3663 data-nosnippet>3663</a>
-<a href=#3664 id=3664 data-nosnippet>3664</a>    <span class="attr">#[test]
-<a href=#3665 id=3665 data-nosnippet>3665</a>    </span><span class="kw">fn </span>regression_empty_alt() {
-<a href=#3666 id=3666 data-nosnippet>3666</a>        <span class="kw">use </span><span class="kw">crate</span>::ast::{<span class="self">self</span>, Ast};
-<a href=#3667 id=3667 data-nosnippet>3667</a>
-<a href=#3668 id=3668 data-nosnippet>3668</a>        <span class="kw">let </span>span = Span::splat(Position::new(<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>));
-<a href=#3669 id=3669 data-nosnippet>3669</a>        <span class="kw">let </span>ast = Ast::concat(ast::Concat {
-<a href=#3670 id=3670 data-nosnippet>3670</a>            span,
-<a href=#3671 id=3671 data-nosnippet>3671</a>            asts: <span class="macro">vec!</span>[Ast::alternation(ast::Alternation {
-<a href=#3672 id=3672 data-nosnippet>3672</a>                span,
-<a href=#3673 id=3673 data-nosnippet>3673</a>                asts: <span class="macro">vec!</span>[],
-<a href=#3674 id=3674 data-nosnippet>3674</a>            })],
-<a href=#3675 id=3675 data-nosnippet>3675</a>        });
-<a href=#3676 id=3676 data-nosnippet>3676</a>
-<a href=#3677 id=3677 data-nosnippet>3677</a>        <span class="kw">let </span><span class="kw-2">mut </span>t = Translator::new();
-<a href=#3678 id=3678 data-nosnippet>3678</a>        <span class="macro">assert_eq!</span>(<span class="prelude-val">Ok</span>(Hir::fail()), t.translate(<span class="string">""</span>, <span class="kw-2">&amp;</span>ast));
-<a href=#3679 id=3679 data-nosnippet>3679</a>    }
-<a href=#3680 id=3680 data-nosnippet>3680</a>
-<a href=#3681 id=3681 data-nosnippet>3681</a>    <span class="attr">#[test]
-<a href=#3682 id=3682 data-nosnippet>3682</a>    </span><span class="kw">fn </span>regression_singleton_alt() {
-<a href=#3683 id=3683 data-nosnippet>3683</a>        <span class="kw">use crate</span>::{
-<a href=#3684 id=3684 data-nosnippet>3684</a>            ast::{<span class="self">self</span>, Ast},
-<a href=#3685 id=3685 data-nosnippet>3685</a>            hir::Dot,
-<a href=#3686 id=3686 data-nosnippet>3686</a>        };
-<a href=#3687 id=3687 data-nosnippet>3687</a>
-<a href=#3688 id=3688 data-nosnippet>3688</a>        <span class="kw">let </span>span = Span::splat(Position::new(<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>));
-<a href=#3689 id=3689 data-nosnippet>3689</a>        <span class="kw">let </span>ast = Ast::concat(ast::Concat {
-<a href=#3690 id=3690 data-nosnippet>3690</a>            span,
-<a href=#3691 id=3691 data-nosnippet>3691</a>            asts: <span class="macro">vec!</span>[Ast::alternation(ast::Alternation {
-<a href=#3692 id=3692 data-nosnippet>3692</a>                span,
-<a href=#3693 id=3693 data-nosnippet>3693</a>                asts: <span class="macro">vec!</span>[Ast::dot(span)],
-<a href=#3694 id=3694 data-nosnippet>3694</a>            })],
-<a href=#3695 id=3695 data-nosnippet>3695</a>        });
-<a href=#3696 id=3696 data-nosnippet>3696</a>
-<a href=#3697 id=3697 data-nosnippet>3697</a>        <span class="kw">let </span><span class="kw-2">mut </span>t = Translator::new();
-<a href=#3698 id=3698 data-nosnippet>3698</a>        <span class="macro">assert_eq!</span>(<span class="prelude-val">Ok</span>(Hir::dot(Dot::AnyCharExceptLF)), t.translate(<span class="string">""</span>, <span class="kw-2">&amp;</span>ast));
-<a href=#3699 id=3699 data-nosnippet>3699</a>    }
-<a href=#3700 id=3700 data-nosnippet>3700</a>
-<a href=#3701 id=3701 data-nosnippet>3701</a>    <span class="comment">// See: https://bugs.chromium.org/p/oss-fuzz/issues/detail?id=63168
-<a href=#3702 id=3702 data-nosnippet>3702</a>    </span><span class="attr">#[test]
-<a href=#3703 id=3703 data-nosnippet>3703</a>    </span><span class="kw">fn </span>regression_fuzz_match() {
-<a href=#3704 id=3704 data-nosnippet>3704</a>        <span class="kw">let </span>pat = <span class="string">"[(\u{6} \0-\u{afdf5}]  \0 "</span>;
-<a href=#3705 id=3705 data-nosnippet>3705</a>        <span class="kw">let </span>ast = ParserBuilder::new()
-<a href=#3706 id=3706 data-nosnippet>3706</a>            .octal(<span class="bool-val">false</span>)
-<a href=#3707 id=3707 data-nosnippet>3707</a>            .ignore_whitespace(<span class="bool-val">true</span>)
-<a href=#3708 id=3708 data-nosnippet>3708</a>            .build()
-<a href=#3709 id=3709 data-nosnippet>3709</a>            .parse(pat)
-<a href=#3710 id=3710 data-nosnippet>3710</a>            .unwrap();
-<a href=#3711 id=3711 data-nosnippet>3711</a>        <span class="kw">let </span>hir = TranslatorBuilder::new()
-<a href=#3712 id=3712 data-nosnippet>3712</a>            .utf8(<span class="bool-val">true</span>)
-<a href=#3713 id=3713 data-nosnippet>3713</a>            .case_insensitive(<span class="bool-val">false</span>)
-<a href=#3714 id=3714 data-nosnippet>3714</a>            .multi_line(<span class="bool-val">false</span>)
-<a href=#3715 id=3715 data-nosnippet>3715</a>            .dot_matches_new_line(<span class="bool-val">false</span>)
-<a href=#3716 id=3716 data-nosnippet>3716</a>            .swap_greed(<span class="bool-val">true</span>)
-<a href=#3717 id=3717 data-nosnippet>3717</a>            .unicode(<span class="bool-val">true</span>)
-<a href=#3718 id=3718 data-nosnippet>3718</a>            .build()
-<a href=#3719 id=3719 data-nosnippet>3719</a>            .translate(pat, <span class="kw-2">&amp;</span>ast)
-<a href=#3720 id=3720 data-nosnippet>3720</a>            .unwrap();
-<a href=#3721 id=3721 data-nosnippet>3721</a>        <span class="macro">assert_eq!</span>(
-<a href=#3722 id=3722 data-nosnippet>3722</a>            hir,
-<a href=#3723 id=3723 data-nosnippet>3723</a>            Hir::concat(<span class="macro">vec!</span>[
-<a href=#3724 id=3724 data-nosnippet>3724</a>                hir_uclass(<span class="kw-2">&amp;</span>[(<span class="string">'\0'</span>, <span class="string">'\u{afdf5}'</span>)]),
-<a href=#3725 id=3725 data-nosnippet>3725</a>                hir_lit(<span class="string">"\0"</span>),
-<a href=#3726 id=3726 data-nosnippet>3726</a>            ])
-<a href=#3727 id=3727 data-nosnippet>3727</a>        );
-<a href=#3728 id=3728 data-nosnippet>3728</a>    }
-<a href=#3729 id=3729 data-nosnippet>3729</a>
-<a href=#3730 id=3730 data-nosnippet>3730</a>    <span class="comment">// See: https://bugs.chromium.org/p/oss-fuzz/issues/detail?id=63155
-<a href=#3731 id=3731 data-nosnippet>3731</a>    </span><span class="attr">#[cfg(feature = <span class="string">"unicode"</span>)]
-<a href=#3732 id=3732 data-nosnippet>3732</a>    #[test]
-<a href=#3733 id=3733 data-nosnippet>3733</a>    </span><span class="kw">fn </span>regression_fuzz_difference1() {
-<a href=#3734 id=3734 data-nosnippet>3734</a>        <span class="kw">let </span>pat = <span class="string">r"\W\W|\W[^\v--\W\W\P{Script_Extensions:Pau_Cin_Hau}\u10A1A1-\U{3E3E3}--~~~~--~~~~~~~~------~~~~~~--~~~~~~]*"</span>;
-<a href=#3735 id=3735 data-nosnippet>3735</a>        <span class="kw">let _ </span>= t(pat); <span class="comment">// shouldn't panic
-<a href=#3736 id=3736 data-nosnippet>3736</a>    </span>}
-<a href=#3737 id=3737 data-nosnippet>3737</a>
-<a href=#3738 id=3738 data-nosnippet>3738</a>    <span class="comment">// See: https://bugs.chromium.org/p/oss-fuzz/issues/detail?id=63153
-<a href=#3739 id=3739 data-nosnippet>3739</a>    </span><span class="attr">#[test]
-<a href=#3740 id=3740 data-nosnippet>3740</a>    </span><span class="kw">fn </span>regression_fuzz_char_decrement1() {
-<a href=#3741 id=3741 data-nosnippet>3741</a>        <span class="kw">let </span>pat = <span class="string">"w[w[^w?\rw\rw[^w?\rw[^w?\rw[^w?\rw[^w?\rw[^w?\rw[^w?\r\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0w?\rw[^w?\rw[^w?\rw[^w\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\u{1}\0]\0\0\0\0\0\0\0\0\0*\0\0\u{1}\0]\0\0-*\0][^w?\rw[^w?\rw[^w?\rw[^w?\rw[^w?\rw[^w?\rw[^w\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\u{1}\0]\0\0\0\0\0\0\0\0\0x\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\0\0\0\0*??\0\u{7f}{2}\u{10}??\0\0\0\0\0\0\0\0\0\u{3}\0\0\0}\0-*\0]\0\0\0\0\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\0\0\u{1}\0]\0\u{1}\u{1}H-i]-]\0\0\0\0\u{1}\0]\0\0\0\u{1}\0]\0\0-*\0\0\0\0\u{1}9-\u{7f}]\0'|-\u{7f}]\0'|(?i-ux)[-\u{7f}]\0'\u{3}\0\0\0}\0-*\0]&lt;D\0\0\0\0\0\0\u{1}]\0\0\0\0]\0\0-*\0]\0\0 "</span>;
-<a href=#3742 id=3742 data-nosnippet>3742</a>        <span class="kw">let _ </span>= t(pat); <span class="comment">// shouldn't panic
-<a href=#3743 id=3743 data-nosnippet>3743</a>    </span>}
-<a href=#3744 id=3744 data-nosnippet>3744</a>}
+<a href=#3660 id=3660 data-nosnippet>3660</a>        <span class="kw">let </span>span = Span::splat(Position::new(<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>));
+<a href=#3661 id=3661 data-nosnippet>3661</a>        <span class="kw">let </span>ast = Ast::alternation(ast::Alternation {
+<a href=#3662 id=3662 data-nosnippet>3662</a>            span,
+<a href=#3663 id=3663 data-nosnippet>3663</a>            asts: <span class="macro">vec!</span>[Ast::concat(ast::Concat { span, asts: <span class="macro">vec!</span>[] })],
+<a href=#3664 id=3664 data-nosnippet>3664</a>        });
+<a href=#3665 id=3665 data-nosnippet>3665</a>
+<a href=#3666 id=3666 data-nosnippet>3666</a>        <span class="kw">let </span><span class="kw-2">mut </span>t = Translator::new();
+<a href=#3667 id=3667 data-nosnippet>3667</a>        <span class="macro">assert_eq!</span>(<span class="prelude-val">Ok</span>(Hir::empty()), t.translate(<span class="string">""</span>, <span class="kw-2">&amp;</span>ast));
+<a href=#3668 id=3668 data-nosnippet>3668</a>    }
+<a href=#3669 id=3669 data-nosnippet>3669</a>
+<a href=#3670 id=3670 data-nosnippet>3670</a>    <span class="attr">#[test]
+<a href=#3671 id=3671 data-nosnippet>3671</a>    </span><span class="kw">fn </span>regression_empty_alt() {
+<a href=#3672 id=3672 data-nosnippet>3672</a>        <span class="kw">use </span><span class="kw">crate</span>::ast::{<span class="self">self</span>, Ast};
+<a href=#3673 id=3673 data-nosnippet>3673</a>
+<a href=#3674 id=3674 data-nosnippet>3674</a>        <span class="kw">let </span>span = Span::splat(Position::new(<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>));
+<a href=#3675 id=3675 data-nosnippet>3675</a>        <span class="kw">let </span>ast = Ast::concat(ast::Concat {
+<a href=#3676 id=3676 data-nosnippet>3676</a>            span,
+<a href=#3677 id=3677 data-nosnippet>3677</a>            asts: <span class="macro">vec!</span>[Ast::alternation(ast::Alternation {
+<a href=#3678 id=3678 data-nosnippet>3678</a>                span,
+<a href=#3679 id=3679 data-nosnippet>3679</a>                asts: <span class="macro">vec!</span>[],
+<a href=#3680 id=3680 data-nosnippet>3680</a>            })],
+<a href=#3681 id=3681 data-nosnippet>3681</a>        });
+<a href=#3682 id=3682 data-nosnippet>3682</a>
+<a href=#3683 id=3683 data-nosnippet>3683</a>        <span class="kw">let </span><span class="kw-2">mut </span>t = Translator::new();
+<a href=#3684 id=3684 data-nosnippet>3684</a>        <span class="macro">assert_eq!</span>(<span class="prelude-val">Ok</span>(Hir::fail()), t.translate(<span class="string">""</span>, <span class="kw-2">&amp;</span>ast));
+<a href=#3685 id=3685 data-nosnippet>3685</a>    }
+<a href=#3686 id=3686 data-nosnippet>3686</a>
+<a href=#3687 id=3687 data-nosnippet>3687</a>    <span class="attr">#[test]
+<a href=#3688 id=3688 data-nosnippet>3688</a>    </span><span class="kw">fn </span>regression_singleton_alt() {
+<a href=#3689 id=3689 data-nosnippet>3689</a>        <span class="kw">use crate</span>::{
+<a href=#3690 id=3690 data-nosnippet>3690</a>            ast::{<span class="self">self</span>, Ast},
+<a href=#3691 id=3691 data-nosnippet>3691</a>            hir::Dot,
+<a href=#3692 id=3692 data-nosnippet>3692</a>        };
+<a href=#3693 id=3693 data-nosnippet>3693</a>
+<a href=#3694 id=3694 data-nosnippet>3694</a>        <span class="kw">let </span>span = Span::splat(Position::new(<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>));
+<a href=#3695 id=3695 data-nosnippet>3695</a>        <span class="kw">let </span>ast = Ast::concat(ast::Concat {
+<a href=#3696 id=3696 data-nosnippet>3696</a>            span,
+<a href=#3697 id=3697 data-nosnippet>3697</a>            asts: <span class="macro">vec!</span>[Ast::alternation(ast::Alternation {
+<a href=#3698 id=3698 data-nosnippet>3698</a>                span,
+<a href=#3699 id=3699 data-nosnippet>3699</a>                asts: <span class="macro">vec!</span>[Ast::dot(span)],
+<a href=#3700 id=3700 data-nosnippet>3700</a>            })],
+<a href=#3701 id=3701 data-nosnippet>3701</a>        });
+<a href=#3702 id=3702 data-nosnippet>3702</a>
+<a href=#3703 id=3703 data-nosnippet>3703</a>        <span class="kw">let </span><span class="kw-2">mut </span>t = Translator::new();
+<a href=#3704 id=3704 data-nosnippet>3704</a>        <span class="macro">assert_eq!</span>(<span class="prelude-val">Ok</span>(Hir::dot(Dot::AnyCharExceptLF)), t.translate(<span class="string">""</span>, <span class="kw-2">&amp;</span>ast));
+<a href=#3705 id=3705 data-nosnippet>3705</a>    }
+<a href=#3706 id=3706 data-nosnippet>3706</a>
+<a href=#3707 id=3707 data-nosnippet>3707</a>    <span class="comment">// See: https://bugs.chromium.org/p/oss-fuzz/issues/detail?id=63168
+<a href=#3708 id=3708 data-nosnippet>3708</a>    </span><span class="attr">#[test]
+<a href=#3709 id=3709 data-nosnippet>3709</a>    </span><span class="kw">fn </span>regression_fuzz_match() {
+<a href=#3710 id=3710 data-nosnippet>3710</a>        <span class="kw">let </span>pat = <span class="string">"[(\u{6} \0-\u{afdf5}]  \0 "</span>;
+<a href=#3711 id=3711 data-nosnippet>3711</a>        <span class="kw">let </span>ast = ParserBuilder::new()
+<a href=#3712 id=3712 data-nosnippet>3712</a>            .octal(<span class="bool-val">false</span>)
+<a href=#3713 id=3713 data-nosnippet>3713</a>            .ignore_whitespace(<span class="bool-val">true</span>)
+<a href=#3714 id=3714 data-nosnippet>3714</a>            .build()
+<a href=#3715 id=3715 data-nosnippet>3715</a>            .parse(pat)
+<a href=#3716 id=3716 data-nosnippet>3716</a>            .unwrap();
+<a href=#3717 id=3717 data-nosnippet>3717</a>        <span class="kw">let </span>hir = TranslatorBuilder::new()
+<a href=#3718 id=3718 data-nosnippet>3718</a>            .utf8(<span class="bool-val">true</span>)
+<a href=#3719 id=3719 data-nosnippet>3719</a>            .case_insensitive(<span class="bool-val">false</span>)
+<a href=#3720 id=3720 data-nosnippet>3720</a>            .multi_line(<span class="bool-val">false</span>)
+<a href=#3721 id=3721 data-nosnippet>3721</a>            .dot_matches_new_line(<span class="bool-val">false</span>)
+<a href=#3722 id=3722 data-nosnippet>3722</a>            .swap_greed(<span class="bool-val">true</span>)
+<a href=#3723 id=3723 data-nosnippet>3723</a>            .unicode(<span class="bool-val">true</span>)
+<a href=#3724 id=3724 data-nosnippet>3724</a>            .build()
+<a href=#3725 id=3725 data-nosnippet>3725</a>            .translate(pat, <span class="kw-2">&amp;</span>ast)
+<a href=#3726 id=3726 data-nosnippet>3726</a>            .unwrap();
+<a href=#3727 id=3727 data-nosnippet>3727</a>        <span class="macro">assert_eq!</span>(
+<a href=#3728 id=3728 data-nosnippet>3728</a>            hir,
+<a href=#3729 id=3729 data-nosnippet>3729</a>            Hir::concat(<span class="macro">vec!</span>[
+<a href=#3730 id=3730 data-nosnippet>3730</a>                hir_uclass(<span class="kw-2">&amp;</span>[(<span class="string">'\0'</span>, <span class="string">'\u{afdf5}'</span>)]),
+<a href=#3731 id=3731 data-nosnippet>3731</a>                hir_lit(<span class="string">"\0"</span>),
+<a href=#3732 id=3732 data-nosnippet>3732</a>            ])
+<a href=#3733 id=3733 data-nosnippet>3733</a>        );
+<a href=#3734 id=3734 data-nosnippet>3734</a>    }
+<a href=#3735 id=3735 data-nosnippet>3735</a>
+<a href=#3736 id=3736 data-nosnippet>3736</a>    <span class="comment">// See: https://bugs.chromium.org/p/oss-fuzz/issues/detail?id=63155
+<a href=#3737 id=3737 data-nosnippet>3737</a>    </span><span class="attr">#[cfg(feature = <span class="string">"unicode"</span>)]
+<a href=#3738 id=3738 data-nosnippet>3738</a>    #[test]
+<a href=#3739 id=3739 data-nosnippet>3739</a>    </span><span class="kw">fn </span>regression_fuzz_difference1() {
+<a href=#3740 id=3740 data-nosnippet>3740</a>        <span class="kw">let </span>pat = <span class="string">r"\W\W|\W[^\v--\W\W\P{Script_Extensions:Pau_Cin_Hau}\u10A1A1-\U{3E3E3}--~~~~--~~~~~~~~------~~~~~~--~~~~~~]*"</span>;
+<a href=#3741 id=3741 data-nosnippet>3741</a>        <span class="kw">let _ </span>= t(pat); <span class="comment">// shouldn't panic
+<a href=#3742 id=3742 data-nosnippet>3742</a>    </span>}
+<a href=#3743 id=3743 data-nosnippet>3743</a>
+<a href=#3744 id=3744 data-nosnippet>3744</a>    <span class="comment">// See: https://bugs.chromium.org/p/oss-fuzz/issues/detail?id=63153
+<a href=#3745 id=3745 data-nosnippet>3745</a>    </span><span class="attr">#[test]
+<a href=#3746 id=3746 data-nosnippet>3746</a>    </span><span class="kw">fn </span>regression_fuzz_char_decrement1() {
+<a href=#3747 id=3747 data-nosnippet>3747</a>        <span class="kw">let </span>pat = <span class="string">"w[w[^w?\rw\rw[^w?\rw[^w?\rw[^w?\rw[^w?\rw[^w?\rw[^w?\r\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0w?\rw[^w?\rw[^w?\rw[^w\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\u{1}\0]\0\0\0\0\0\0\0\0\0*\0\0\u{1}\0]\0\0-*\0][^w?\rw[^w?\rw[^w?\rw[^w?\rw[^w?\rw[^w?\rw[^w\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\u{1}\0]\0\0\0\0\0\0\0\0\0x\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\0\0\0\0*??\0\u{7f}{2}\u{10}??\0\0\0\0\0\0\0\0\0\u{3}\0\0\0}\0-*\0]\0\0\0\0\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\u{1}\0]\0\0-*\0]\0\0\0\0\0\0\0\u{1}\0]\0\u{1}\u{1}H-i]-]\0\0\0\0\u{1}\0]\0\0\0\u{1}\0]\0\0-*\0\0\0\0\u{1}9-\u{7f}]\0'|-\u{7f}]\0'|(?i-ux)[-\u{7f}]\0'\u{3}\0\0\0}\0-*\0]&lt;D\0\0\0\0\0\0\u{1}]\0\0\0\0]\0\0-*\0]\0\0 "</span>;
+<a href=#3748 id=3748 data-nosnippet>3748</a>        <span class="kw">let _ </span>= t(pat); <span class="comment">// shouldn't panic
+<a href=#3749 id=3749 data-nosnippet>3749</a>    </span>}
+<a href=#3750 id=3750 data-nosnippet>3750</a>}
 </code></pre></div></section></main></body></html>

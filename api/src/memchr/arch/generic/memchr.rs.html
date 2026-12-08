@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `/Users/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.3/src/arch/generic/memchr.rs`."><title>memchr.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-0c87338a.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="memchr" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.0-nightly (d453bdd8f 2026-08-14)" data-channel="nightly" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../src-files.js"></script><script defer src="../../../../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">memchr/arch/generic/</div>memchr.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">/*!
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `/Users/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/memchr-2.8.4/src/arch/generic/memchr.rs`."><title>memchr.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-0c87338a.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="memchr" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.0-nightly (d453bdd8f 2026-08-14)" data-channel="nightly" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../src-files.js"></script><script defer src="../../../../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">memchr/arch/generic/</div>memchr.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">/*!
 <a href=#2 id=2 data-nosnippet>2</a>Generic crate-internal routines for the `memchr` family of functions.
 <a href=#3 id=3 data-nosnippet>3</a>*/
 <a href=#4 id=4 data-nosnippet>4</a>
@@ -92,7 +92,7 @@
 <a href=#92 id=92 data-nosnippet>92</a>
 <a href=#93 id=93 data-nosnippet>93</a></span><span class="kw">use crate</span>::{
 <a href=#94 id=94 data-nosnippet>94</a>    ext::Pointer,
-<a href=#95 id=95 data-nosnippet>95</a>    vector::{MoveMask, Vector},
+<a href=#95 id=95 data-nosnippet>95</a>    vector::{CmpEq, MoveMask, Vector},
 <a href=#96 id=96 data-nosnippet>96</a>};
 <a href=#97 id=97 data-nosnippet>97</a>
 <a href=#98 id=98 data-nosnippet>98</a><span class="doccomment">/// Finds all occurrences of a single byte in a haystack.
@@ -151,7 +151,7 @@
 <a href=#151 id=151 data-nosnippet>151</a>        // bigger than 32 bits. Overall unclear until there's a use case.
 <a href=#152 id=152 data-nosnippet>152</a>        </span><span class="macro">debug_assert!</span>(V::BYTES &lt;= <span class="number">32</span>, <span class="string">"vector cannot be bigger than 32 bytes"</span>);
 <a href=#153 id=153 data-nosnippet>153</a>
-<a href=#154 id=154 data-nosnippet>154</a>        <span class="kw">let </span>topos = V::Mask::first_offset;
+<a href=#154 id=154 data-nosnippet>154</a>        <span class="kw">let </span>topos = &lt;&lt;V <span class="kw">as </span>Vector&gt;::Eq <span class="kw">as </span>CmpEq&gt;::Mask::first_offset;
 <a href=#155 id=155 data-nosnippet>155</a>        <span class="kw">let </span>len = end.distance(start);
 <a href=#156 id=156 data-nosnippet>156</a>        <span class="macro">debug_assert!</span>(
 <a href=#157 id=157 data-nosnippet>157</a>            len &gt;= V::BYTES,
@@ -262,7 +262,7 @@
 <a href=#262 id=262 data-nosnippet>262</a>        // bigger than 32 bits. Overall unclear until there's a use case.
 <a href=#263 id=263 data-nosnippet>263</a>        </span><span class="macro">debug_assert!</span>(V::BYTES &lt;= <span class="number">32</span>, <span class="string">"vector cannot be bigger than 32 bytes"</span>);
 <a href=#264 id=264 data-nosnippet>264</a>
-<a href=#265 id=265 data-nosnippet>265</a>        <span class="kw">let </span>topos = V::Mask::last_offset;
+<a href=#265 id=265 data-nosnippet>265</a>        <span class="kw">let </span>topos = &lt;&lt;V <span class="kw">as </span>Vector&gt;::Eq <span class="kw">as </span>CmpEq&gt;::Mask::last_offset;
 <a href=#266 id=266 data-nosnippet>266</a>        <span class="kw">let </span>len = end.distance(start);
 <a href=#267 id=267 data-nosnippet>267</a>        <span class="macro">debug_assert!</span>(
 <a href=#268 id=268 data-nosnippet>268</a>            len &gt;= V::BYTES,
@@ -416,7 +416,7 @@
 <a href=#416 id=416 data-nosnippet>416</a>    </span><span class="kw">unsafe fn </span>search_chunk(
 <a href=#417 id=417 data-nosnippet>417</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
 <a href=#418 id=418 data-nosnippet>418</a>        cur: <span class="kw-2">*const </span>u8,
-<a href=#419 id=419 data-nosnippet>419</a>        mask_to_offset: <span class="kw">impl </span>Fn(V::Mask) -&gt; usize,
+<a href=#419 id=419 data-nosnippet>419</a>        mask_to_offset: <span class="kw">impl </span>Fn(&lt;&lt;V <span class="kw">as </span>Vector&gt;::Eq <span class="kw">as </span>CmpEq&gt;::Mask) -&gt; usize,
 <a href=#420 id=420 data-nosnippet>420</a>    ) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">*const </span>u8&gt; {
 <a href=#421 id=421 data-nosnippet>421</a>        <span class="kw">let </span>chunk = V::load_unaligned(cur);
 <a href=#422 id=422 data-nosnippet>422</a>        <span class="kw">let </span>mask = <span class="self">self</span>.v1.cmpeq(chunk).movemask();
@@ -501,7 +501,7 @@
 <a href=#501 id=501 data-nosnippet>501</a>        // bigger than 32 bits. Overall unclear until there's a use case.
 <a href=#502 id=502 data-nosnippet>502</a>        </span><span class="macro">debug_assert!</span>(V::BYTES &lt;= <span class="number">32</span>, <span class="string">"vector cannot be bigger than 32 bytes"</span>);
 <a href=#503 id=503 data-nosnippet>503</a>
-<a href=#504 id=504 data-nosnippet>504</a>        <span class="kw">let </span>topos = V::Mask::first_offset;
+<a href=#504 id=504 data-nosnippet>504</a>        <span class="kw">let </span>topos = &lt;&lt;V <span class="kw">as </span>Vector&gt;::Eq <span class="kw">as </span>CmpEq&gt;::Mask::first_offset;
 <a href=#505 id=505 data-nosnippet>505</a>        <span class="kw">let </span>len = end.distance(start);
 <a href=#506 id=506 data-nosnippet>506</a>        <span class="macro">debug_assert!</span>(
 <a href=#507 id=507 data-nosnippet>507</a>            len &gt;= V::BYTES,
@@ -600,7 +600,7 @@
 <a href=#600 id=600 data-nosnippet>600</a>        // bigger than 32 bits. Overall unclear until there's a use case.
 <a href=#601 id=601 data-nosnippet>601</a>        </span><span class="macro">debug_assert!</span>(V::BYTES &lt;= <span class="number">32</span>, <span class="string">"vector cannot be bigger than 32 bytes"</span>);
 <a href=#602 id=602 data-nosnippet>602</a>
-<a href=#603 id=603 data-nosnippet>603</a>        <span class="kw">let </span>topos = V::Mask::last_offset;
+<a href=#603 id=603 data-nosnippet>603</a>        <span class="kw">let </span>topos = &lt;&lt;V <span class="kw">as </span>Vector&gt;::Eq <span class="kw">as </span>CmpEq&gt;::Mask::last_offset;
 <a href=#604 id=604 data-nosnippet>604</a>        <span class="kw">let </span>len = end.distance(start);
 <a href=#605 id=605 data-nosnippet>605</a>        <span class="macro">debug_assert!</span>(
 <a href=#606 id=606 data-nosnippet>606</a>            len &gt;= V::BYTES,
@@ -670,7 +670,7 @@
 <a href=#670 id=670 data-nosnippet>670</a>    </span><span class="kw">unsafe fn </span>search_chunk(
 <a href=#671 id=671 data-nosnippet>671</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
 <a href=#672 id=672 data-nosnippet>672</a>        cur: <span class="kw-2">*const </span>u8,
-<a href=#673 id=673 data-nosnippet>673</a>        mask_to_offset: <span class="kw">impl </span>Fn(V::Mask) -&gt; usize,
+<a href=#673 id=673 data-nosnippet>673</a>        mask_to_offset: <span class="kw">impl </span>Fn(&lt;&lt;V <span class="kw">as </span>Vector&gt;::Eq <span class="kw">as </span>CmpEq&gt;::Mask) -&gt; usize,
 <a href=#674 id=674 data-nosnippet>674</a>    ) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">*const </span>u8&gt; {
 <a href=#675 id=675 data-nosnippet>675</a>        <span class="kw">let </span>chunk = V::load_unaligned(cur);
 <a href=#676 id=676 data-nosnippet>676</a>        <span class="kw">let </span>eq1 = <span class="self">self</span>.v1.cmpeq(chunk);
@@ -773,7 +773,7 @@
 <a href=#773 id=773 data-nosnippet>773</a>        // bigger than 32 bits. Overall unclear until there's a use case.
 <a href=#774 id=774 data-nosnippet>774</a>        </span><span class="macro">debug_assert!</span>(V::BYTES &lt;= <span class="number">32</span>, <span class="string">"vector cannot be bigger than 32 bytes"</span>);
 <a href=#775 id=775 data-nosnippet>775</a>
-<a href=#776 id=776 data-nosnippet>776</a>        <span class="kw">let </span>topos = V::Mask::first_offset;
+<a href=#776 id=776 data-nosnippet>776</a>        <span class="kw">let </span>topos = &lt;&lt;V <span class="kw">as </span>Vector&gt;::Eq <span class="kw">as </span>CmpEq&gt;::Mask::first_offset;
 <a href=#777 id=777 data-nosnippet>777</a>        <span class="kw">let </span>len = end.distance(start);
 <a href=#778 id=778 data-nosnippet>778</a>        <span class="macro">debug_assert!</span>(
 <a href=#779 id=779 data-nosnippet>779</a>            len &gt;= V::BYTES,
@@ -882,7 +882,7 @@
 <a href=#882 id=882 data-nosnippet>882</a>        // bigger than 32 bits. Overall unclear until there's a use case.
 <a href=#883 id=883 data-nosnippet>883</a>        </span><span class="macro">debug_assert!</span>(V::BYTES &lt;= <span class="number">32</span>, <span class="string">"vector cannot be bigger than 32 bytes"</span>);
 <a href=#884 id=884 data-nosnippet>884</a>
-<a href=#885 id=885 data-nosnippet>885</a>        <span class="kw">let </span>topos = V::Mask::last_offset;
+<a href=#885 id=885 data-nosnippet>885</a>        <span class="kw">let </span>topos = &lt;&lt;V <span class="kw">as </span>Vector&gt;::Eq <span class="kw">as </span>CmpEq&gt;::Mask::last_offset;
 <a href=#886 id=886 data-nosnippet>886</a>        <span class="kw">let </span>len = end.distance(start);
 <a href=#887 id=887 data-nosnippet>887</a>        <span class="macro">debug_assert!</span>(
 <a href=#888 id=888 data-nosnippet>888</a>            len &gt;= V::BYTES,
@@ -962,7 +962,7 @@
 <a href=#962 id=962 data-nosnippet>962</a>    </span><span class="kw">unsafe fn </span>search_chunk(
 <a href=#963 id=963 data-nosnippet>963</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
 <a href=#964 id=964 data-nosnippet>964</a>        cur: <span class="kw-2">*const </span>u8,
-<a href=#965 id=965 data-nosnippet>965</a>        mask_to_offset: <span class="kw">impl </span>Fn(V::Mask) -&gt; usize,
+<a href=#965 id=965 data-nosnippet>965</a>        mask_to_offset: <span class="kw">impl </span>Fn(&lt;&lt;V <span class="kw">as </span>Vector&gt;::Eq <span class="kw">as </span>CmpEq&gt;::Mask) -&gt; usize,
 <a href=#966 id=966 data-nosnippet>966</a>    ) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">*const </span>u8&gt; {
 <a href=#967 id=967 data-nosnippet>967</a>        <span class="kw">let </span>chunk = V::load_unaligned(cur);
 <a href=#968 id=968 data-nosnippet>968</a>        <span class="kw">let </span>eq1 = <span class="self">self</span>.v1.cmpeq(chunk);

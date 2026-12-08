@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `/Users/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.1/src/set.rs`."><title>set.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-0c87338a.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="hashbrown" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.0-nightly (d453bdd8f 2026-08-14)" data-channel="nightly" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">hashbrown/</div>set.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use crate</span>::{Equivalent, TryReserveError};
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `/Users/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.2/src/set.rs`."><title>set.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-0c87338a.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="hashbrown" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.0-nightly (d453bdd8f 2026-08-14)" data-channel="nightly" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">hashbrown/</div>set.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use crate</span>::{Equivalent, TryReserveError};
 <a href=#2 id=2 data-nosnippet>2</a><span class="kw">use </span>core::cell::UnsafeCell;
 <a href=#3 id=3 data-nosnippet>3</a><span class="kw">use </span>core::fmt;
 <a href=#4 id=4 data-nosnippet>4</a><span class="kw">use </span>core::hash::{BuildHasher, Hash};
@@ -2391,700 +2391,768 @@
 <a href=#2391 id=2391 data-nosnippet>2391</a>    }
 <a href=#2392 id=2392 data-nosnippet>2392</a>}
 <a href=#2393 id=2393 data-nosnippet>2393</a>
-<a href=#2394 id=2394 data-nosnippet>2394</a><span class="kw">impl</span>&lt;T, S, A: Allocator&gt; OccupiedEntry&lt;<span class="lifetime">'_</span>, T, S, A&gt; {
-<a href=#2395 id=2395 data-nosnippet>2395</a>    <span class="doccomment">/// Gets a reference to the value in the entry.
-<a href=#2396 id=2396 data-nosnippet>2396</a>    ///
-<a href=#2397 id=2397 data-nosnippet>2397</a>    /// # Examples
-<a href=#2398 id=2398 data-nosnippet>2398</a>    ///
-<a href=#2399 id=2399 data-nosnippet>2399</a>    /// ```
-<a href=#2400 id=2400 data-nosnippet>2400</a>    /// use hashbrown::hash_set::{Entry, HashSet};
-<a href=#2401 id=2401 data-nosnippet>2401</a>    ///
-<a href=#2402 id=2402 data-nosnippet>2402</a>    /// let mut set: HashSet&lt;&amp;str&gt; = HashSet::new();
-<a href=#2403 id=2403 data-nosnippet>2403</a>    /// set.entry("poneyland").or_insert();
-<a href=#2404 id=2404 data-nosnippet>2404</a>    ///
-<a href=#2405 id=2405 data-nosnippet>2405</a>    /// match set.entry("poneyland") {
-<a href=#2406 id=2406 data-nosnippet>2406</a>    ///     Entry::Vacant(_) =&gt; panic!(),
-<a href=#2407 id=2407 data-nosnippet>2407</a>    ///     Entry::Occupied(entry) =&gt; assert_eq!(entry.get(), &amp;"poneyland"),
-<a href=#2408 id=2408 data-nosnippet>2408</a>    /// }
-<a href=#2409 id=2409 data-nosnippet>2409</a>    /// ```
-<a href=#2410 id=2410 data-nosnippet>2410</a>    </span><span class="attr">#[cfg_attr(feature = <span class="string">"inline-more"</span>, inline)]
-<a href=#2411 id=2411 data-nosnippet>2411</a>    </span><span class="kw">pub fn </span>get(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span>T {
-<a href=#2412 id=2412 data-nosnippet>2412</a>        <span class="self">self</span>.inner.key()
-<a href=#2413 id=2413 data-nosnippet>2413</a>    }
-<a href=#2414 id=2414 data-nosnippet>2414</a>
-<a href=#2415 id=2415 data-nosnippet>2415</a>    <span class="doccomment">/// Takes the value out of the entry, and returns it.
-<a href=#2416 id=2416 data-nosnippet>2416</a>    /// Keeps the allocated memory for reuse.
-<a href=#2417 id=2417 data-nosnippet>2417</a>    ///
-<a href=#2418 id=2418 data-nosnippet>2418</a>    /// # Examples
+<a href=#2394 id=2394 data-nosnippet>2394</a><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>, T, S, A: Allocator&gt; OccupiedEntry&lt;<span class="lifetime">'a</span>, T, S, A&gt; {
+<a href=#2395 id=2395 data-nosnippet>2395</a>    <span class="doccomment">/// Gets a reference to the value in the entry. For a reference that persists beyond the
+<a href=#2396 id=2396 data-nosnippet>2396</a>    /// lifetime of the entry, see [`into_ref`](Self::into_ref).
+<a href=#2397 id=2397 data-nosnippet>2397</a>    ///
+<a href=#2398 id=2398 data-nosnippet>2398</a>    /// # Examples
+<a href=#2399 id=2399 data-nosnippet>2399</a>    ///
+<a href=#2400 id=2400 data-nosnippet>2400</a>    /// ```
+<a href=#2401 id=2401 data-nosnippet>2401</a>    /// use hashbrown::hash_set::{Entry, HashSet};
+<a href=#2402 id=2402 data-nosnippet>2402</a>    ///
+<a href=#2403 id=2403 data-nosnippet>2403</a>    /// let mut set: HashSet&lt;&amp;str&gt; = HashSet::new();
+<a href=#2404 id=2404 data-nosnippet>2404</a>    /// set.entry("poneyland").or_insert();
+<a href=#2405 id=2405 data-nosnippet>2405</a>    ///
+<a href=#2406 id=2406 data-nosnippet>2406</a>    /// match set.entry("poneyland") {
+<a href=#2407 id=2407 data-nosnippet>2407</a>    ///     Entry::Vacant(_) =&gt; panic!(),
+<a href=#2408 id=2408 data-nosnippet>2408</a>    ///     Entry::Occupied(entry) =&gt; assert_eq!(entry.get(), &amp;"poneyland"),
+<a href=#2409 id=2409 data-nosnippet>2409</a>    /// }
+<a href=#2410 id=2410 data-nosnippet>2410</a>    /// ```
+<a href=#2411 id=2411 data-nosnippet>2411</a>    </span><span class="attr">#[cfg_attr(feature = <span class="string">"inline-more"</span>, inline)]
+<a href=#2412 id=2412 data-nosnippet>2412</a>    </span><span class="kw">pub fn </span>get(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span>T {
+<a href=#2413 id=2413 data-nosnippet>2413</a>        <span class="self">self</span>.inner.key()
+<a href=#2414 id=2414 data-nosnippet>2414</a>    }
+<a href=#2415 id=2415 data-nosnippet>2415</a>
+<a href=#2416 id=2416 data-nosnippet>2416</a>    <span class="doccomment">/// Consumes the entry, returning a reference to the value in the [`HashSet`]. By contrast
+<a href=#2417 id=2417 data-nosnippet>2417</a>    /// with [`get`](Self::get), the reference inherits the lifetime of the parent set, so
+<a href=#2418 id=2418 data-nosnippet>2418</a>    /// will persist beyond the lifetime of the entry.
 <a href=#2419 id=2419 data-nosnippet>2419</a>    ///
-<a href=#2420 id=2420 data-nosnippet>2420</a>    /// ```
-<a href=#2421 id=2421 data-nosnippet>2421</a>    /// use hashbrown::HashSet;
-<a href=#2422 id=2422 data-nosnippet>2422</a>    /// use hashbrown::hash_set::Entry;
-<a href=#2423 id=2423 data-nosnippet>2423</a>    ///
-<a href=#2424 id=2424 data-nosnippet>2424</a>    /// let mut set: HashSet&lt;&amp;str&gt; = HashSet::new();
-<a href=#2425 id=2425 data-nosnippet>2425</a>    /// // The set is empty
-<a href=#2426 id=2426 data-nosnippet>2426</a>    /// assert!(set.is_empty() &amp;&amp; set.capacity() == 0);
+<a href=#2420 id=2420 data-nosnippet>2420</a>    /// # Examples
+<a href=#2421 id=2421 data-nosnippet>2421</a>    ///
+<a href=#2422 id=2422 data-nosnippet>2422</a>    /// ```
+<a href=#2423 id=2423 data-nosnippet>2423</a>    /// use hashbrown::hash_set::{Entry, HashSet};
+<a href=#2424 id=2424 data-nosnippet>2424</a>    ///
+<a href=#2425 id=2425 data-nosnippet>2425</a>    /// let mut set: HashSet&lt;&amp;str&gt; = HashSet::new();
+<a href=#2426 id=2426 data-nosnippet>2426</a>    /// let value = set.entry("poneyland").insert().into_ref();
 <a href=#2427 id=2427 data-nosnippet>2427</a>    ///
-<a href=#2428 id=2428 data-nosnippet>2428</a>    /// set.entry("poneyland").or_insert();
-<a href=#2429 id=2429 data-nosnippet>2429</a>    /// let capacity_before_remove = set.capacity();
+<a href=#2428 id=2428 data-nosnippet>2428</a>    /// assert_eq!(&amp;"poneyland", value);
+<a href=#2429 id=2429 data-nosnippet>2429</a>    /// ```
 <a href=#2430 id=2430 data-nosnippet>2430</a>    ///
-<a href=#2431 id=2431 data-nosnippet>2431</a>    /// if let Entry::Occupied(o) = set.entry("poneyland") {
-<a href=#2432 id=2432 data-nosnippet>2432</a>    ///     assert_eq!(o.remove(), "poneyland");
-<a href=#2433 id=2433 data-nosnippet>2433</a>    /// }
-<a href=#2434 id=2434 data-nosnippet>2434</a>    ///
-<a href=#2435 id=2435 data-nosnippet>2435</a>    /// assert_eq!(set.contains("poneyland"), false);
-<a href=#2436 id=2436 data-nosnippet>2436</a>    /// // Now set hold none elements but capacity is equal to the old one
-<a href=#2437 id=2437 data-nosnippet>2437</a>    /// assert!(set.len() == 0 &amp;&amp; set.capacity() == capacity_before_remove);
+<a href=#2431 id=2431 data-nosnippet>2431</a>    /// `get` used in the same context will fail to compile:
+<a href=#2432 id=2432 data-nosnippet>2432</a>    ///
+<a href=#2433 id=2433 data-nosnippet>2433</a>    /// ```compile_fail
+<a href=#2434 id=2434 data-nosnippet>2434</a>    /// # use hashbrown::hash_set::{Entry, HashSet};
+<a href=#2435 id=2435 data-nosnippet>2435</a>    /// # let mut set: HashSet&lt;&amp;str&gt; = HashSet::new();
+<a href=#2436 id=2436 data-nosnippet>2436</a>    /// let value = set.entry("poneyland").insert().get();
+<a href=#2437 id=2437 data-nosnippet>2437</a>    /// assert_eq!(&amp;"poneyland", value);
 <a href=#2438 id=2438 data-nosnippet>2438</a>    /// ```
 <a href=#2439 id=2439 data-nosnippet>2439</a>    </span><span class="attr">#[cfg_attr(feature = <span class="string">"inline-more"</span>, inline)]
-<a href=#2440 id=2440 data-nosnippet>2440</a>    </span><span class="kw">pub fn </span>remove(<span class="self">self</span>) -&gt; T {
-<a href=#2441 id=2441 data-nosnippet>2441</a>        <span class="self">self</span>.inner.remove_entry().<span class="number">0
+<a href=#2440 id=2440 data-nosnippet>2440</a>    </span><span class="kw">pub fn </span>into_ref(<span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'a </span>T {
+<a href=#2441 id=2441 data-nosnippet>2441</a>        <span class="self">self</span>.inner.into_entry().<span class="number">0
 <a href=#2442 id=2442 data-nosnippet>2442</a>    </span>}
-<a href=#2443 id=2443 data-nosnippet>2443</a>}
-<a href=#2444 id=2444 data-nosnippet>2444</a>
-<a href=#2445 id=2445 data-nosnippet>2445</a><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>, T, S, A: Allocator&gt; VacantEntry&lt;<span class="lifetime">'a</span>, T, S, A&gt; {
-<a href=#2446 id=2446 data-nosnippet>2446</a>    <span class="doccomment">/// Gets a reference to the value that would be used when inserting
-<a href=#2447 id=2447 data-nosnippet>2447</a>    /// through the `VacantEntry`.
+<a href=#2443 id=2443 data-nosnippet>2443</a>
+<a href=#2444 id=2444 data-nosnippet>2444</a>    <span class="doccomment">/// Takes the value out of the entry, and returns it.
+<a href=#2445 id=2445 data-nosnippet>2445</a>    /// Keeps the allocated memory for reuse.
+<a href=#2446 id=2446 data-nosnippet>2446</a>    ///
+<a href=#2447 id=2447 data-nosnippet>2447</a>    /// # Examples
 <a href=#2448 id=2448 data-nosnippet>2448</a>    ///
-<a href=#2449 id=2449 data-nosnippet>2449</a>    /// # Examples
-<a href=#2450 id=2450 data-nosnippet>2450</a>    ///
-<a href=#2451 id=2451 data-nosnippet>2451</a>    /// ```
-<a href=#2452 id=2452 data-nosnippet>2452</a>    /// use hashbrown::HashSet;
-<a href=#2453 id=2453 data-nosnippet>2453</a>    ///
-<a href=#2454 id=2454 data-nosnippet>2454</a>    /// let mut set: HashSet&lt;&amp;str&gt; = HashSet::new();
-<a href=#2455 id=2455 data-nosnippet>2455</a>    /// assert_eq!(set.entry("poneyland").get(), &amp;"poneyland");
-<a href=#2456 id=2456 data-nosnippet>2456</a>    /// ```
-<a href=#2457 id=2457 data-nosnippet>2457</a>    </span><span class="attr">#[cfg_attr(feature = <span class="string">"inline-more"</span>, inline)]
-<a href=#2458 id=2458 data-nosnippet>2458</a>    </span><span class="kw">pub fn </span>get(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span>T {
-<a href=#2459 id=2459 data-nosnippet>2459</a>        <span class="self">self</span>.inner.key()
-<a href=#2460 id=2460 data-nosnippet>2460</a>    }
-<a href=#2461 id=2461 data-nosnippet>2461</a>
-<a href=#2462 id=2462 data-nosnippet>2462</a>    <span class="doccomment">/// Take ownership of the value.
+<a href=#2449 id=2449 data-nosnippet>2449</a>    /// ```
+<a href=#2450 id=2450 data-nosnippet>2450</a>    /// use hashbrown::HashSet;
+<a href=#2451 id=2451 data-nosnippet>2451</a>    /// use hashbrown::hash_set::Entry;
+<a href=#2452 id=2452 data-nosnippet>2452</a>    ///
+<a href=#2453 id=2453 data-nosnippet>2453</a>    /// let mut set: HashSet&lt;&amp;str&gt; = HashSet::new();
+<a href=#2454 id=2454 data-nosnippet>2454</a>    /// // The set is empty
+<a href=#2455 id=2455 data-nosnippet>2455</a>    /// assert!(set.is_empty() &amp;&amp; set.capacity() == 0);
+<a href=#2456 id=2456 data-nosnippet>2456</a>    ///
+<a href=#2457 id=2457 data-nosnippet>2457</a>    /// set.entry("poneyland").or_insert();
+<a href=#2458 id=2458 data-nosnippet>2458</a>    /// let capacity_before_remove = set.capacity();
+<a href=#2459 id=2459 data-nosnippet>2459</a>    ///
+<a href=#2460 id=2460 data-nosnippet>2460</a>    /// if let Entry::Occupied(o) = set.entry("poneyland") {
+<a href=#2461 id=2461 data-nosnippet>2461</a>    ///     assert_eq!(o.remove(), "poneyland");
+<a href=#2462 id=2462 data-nosnippet>2462</a>    /// }
 <a href=#2463 id=2463 data-nosnippet>2463</a>    ///
-<a href=#2464 id=2464 data-nosnippet>2464</a>    /// # Examples
-<a href=#2465 id=2465 data-nosnippet>2465</a>    ///
-<a href=#2466 id=2466 data-nosnippet>2466</a>    /// ```
-<a href=#2467 id=2467 data-nosnippet>2467</a>    /// use hashbrown::hash_set::{Entry, HashSet};
-<a href=#2468 id=2468 data-nosnippet>2468</a>    ///
-<a href=#2469 id=2469 data-nosnippet>2469</a>    /// let mut set: HashSet&lt;&amp;str&gt; = HashSet::new();
-<a href=#2470 id=2470 data-nosnippet>2470</a>    ///
-<a href=#2471 id=2471 data-nosnippet>2471</a>    /// match set.entry("poneyland") {
-<a href=#2472 id=2472 data-nosnippet>2472</a>    ///     Entry::Occupied(_) =&gt; panic!(),
-<a href=#2473 id=2473 data-nosnippet>2473</a>    ///     Entry::Vacant(v) =&gt; assert_eq!(v.into_value(), "poneyland"),
-<a href=#2474 id=2474 data-nosnippet>2474</a>    /// }
-<a href=#2475 id=2475 data-nosnippet>2475</a>    /// ```
-<a href=#2476 id=2476 data-nosnippet>2476</a>    </span><span class="attr">#[cfg_attr(feature = <span class="string">"inline-more"</span>, inline)]
-<a href=#2477 id=2477 data-nosnippet>2477</a>    </span><span class="kw">pub fn </span>into_value(<span class="self">self</span>) -&gt; T {
-<a href=#2478 id=2478 data-nosnippet>2478</a>        <span class="self">self</span>.inner.into_key()
-<a href=#2479 id=2479 data-nosnippet>2479</a>    }
-<a href=#2480 id=2480 data-nosnippet>2480</a>
-<a href=#2481 id=2481 data-nosnippet>2481</a>    <span class="doccomment">/// Sets the value of the entry with the `VacantEntry`'s value.
+<a href=#2464 id=2464 data-nosnippet>2464</a>    /// assert_eq!(set.contains("poneyland"), false);
+<a href=#2465 id=2465 data-nosnippet>2465</a>    /// // Now set hold none elements but capacity is equal to the old one
+<a href=#2466 id=2466 data-nosnippet>2466</a>    /// assert!(set.len() == 0 &amp;&amp; set.capacity() == capacity_before_remove);
+<a href=#2467 id=2467 data-nosnippet>2467</a>    /// ```
+<a href=#2468 id=2468 data-nosnippet>2468</a>    </span><span class="attr">#[cfg_attr(feature = <span class="string">"inline-more"</span>, inline)]
+<a href=#2469 id=2469 data-nosnippet>2469</a>    </span><span class="kw">pub fn </span>remove(<span class="self">self</span>) -&gt; T {
+<a href=#2470 id=2470 data-nosnippet>2470</a>        <span class="self">self</span>.inner.remove_entry().<span class="number">0
+<a href=#2471 id=2471 data-nosnippet>2471</a>    </span>}
+<a href=#2472 id=2472 data-nosnippet>2472</a>}
+<a href=#2473 id=2473 data-nosnippet>2473</a>
+<a href=#2474 id=2474 data-nosnippet>2474</a><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>, T, S, A: Allocator&gt; VacantEntry&lt;<span class="lifetime">'a</span>, T, S, A&gt; {
+<a href=#2475 id=2475 data-nosnippet>2475</a>    <span class="doccomment">/// Gets a reference to the value that would be used when inserting
+<a href=#2476 id=2476 data-nosnippet>2476</a>    /// through the `VacantEntry`.
+<a href=#2477 id=2477 data-nosnippet>2477</a>    ///
+<a href=#2478 id=2478 data-nosnippet>2478</a>    /// # Examples
+<a href=#2479 id=2479 data-nosnippet>2479</a>    ///
+<a href=#2480 id=2480 data-nosnippet>2480</a>    /// ```
+<a href=#2481 id=2481 data-nosnippet>2481</a>    /// use hashbrown::HashSet;
 <a href=#2482 id=2482 data-nosnippet>2482</a>    ///
-<a href=#2483 id=2483 data-nosnippet>2483</a>    /// # Examples
-<a href=#2484 id=2484 data-nosnippet>2484</a>    ///
+<a href=#2483 id=2483 data-nosnippet>2483</a>    /// let mut set: HashSet&lt;&amp;str&gt; = HashSet::new();
+<a href=#2484 id=2484 data-nosnippet>2484</a>    /// assert_eq!(set.entry("poneyland").get(), &amp;"poneyland");
 <a href=#2485 id=2485 data-nosnippet>2485</a>    /// ```
-<a href=#2486 id=2486 data-nosnippet>2486</a>    /// use hashbrown::HashSet;
-<a href=#2487 id=2487 data-nosnippet>2487</a>    /// use hashbrown::hash_set::Entry;
-<a href=#2488 id=2488 data-nosnippet>2488</a>    ///
-<a href=#2489 id=2489 data-nosnippet>2489</a>    /// let mut set: HashSet&lt;&amp;str&gt; = HashSet::new();
-<a href=#2490 id=2490 data-nosnippet>2490</a>    ///
-<a href=#2491 id=2491 data-nosnippet>2491</a>    /// if let Entry::Vacant(o) = set.entry("poneyland") {
-<a href=#2492 id=2492 data-nosnippet>2492</a>    ///     o.insert();
-<a href=#2493 id=2493 data-nosnippet>2493</a>    /// }
-<a href=#2494 id=2494 data-nosnippet>2494</a>    /// assert!(set.contains("poneyland"));
+<a href=#2486 id=2486 data-nosnippet>2486</a>    </span><span class="attr">#[cfg_attr(feature = <span class="string">"inline-more"</span>, inline)]
+<a href=#2487 id=2487 data-nosnippet>2487</a>    </span><span class="kw">pub fn </span>get(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span>T {
+<a href=#2488 id=2488 data-nosnippet>2488</a>        <span class="self">self</span>.inner.key()
+<a href=#2489 id=2489 data-nosnippet>2489</a>    }
+<a href=#2490 id=2490 data-nosnippet>2490</a>
+<a href=#2491 id=2491 data-nosnippet>2491</a>    <span class="doccomment">/// Take ownership of the value.
+<a href=#2492 id=2492 data-nosnippet>2492</a>    ///
+<a href=#2493 id=2493 data-nosnippet>2493</a>    /// # Examples
+<a href=#2494 id=2494 data-nosnippet>2494</a>    ///
 <a href=#2495 id=2495 data-nosnippet>2495</a>    /// ```
-<a href=#2496 id=2496 data-nosnippet>2496</a>    </span><span class="attr">#[cfg_attr(feature = <span class="string">"inline-more"</span>, inline)]
-<a href=#2497 id=2497 data-nosnippet>2497</a>    </span><span class="kw">pub fn </span>insert(<span class="self">self</span>) -&gt; OccupiedEntry&lt;<span class="lifetime">'a</span>, T, S, A&gt;
-<a href=#2498 id=2498 data-nosnippet>2498</a>    <span class="kw">where
-<a href=#2499 id=2499 data-nosnippet>2499</a>        </span>T: Hash,
-<a href=#2500 id=2500 data-nosnippet>2500</a>        S: BuildHasher,
-<a href=#2501 id=2501 data-nosnippet>2501</a>    {
-<a href=#2502 id=2502 data-nosnippet>2502</a>        OccupiedEntry {
-<a href=#2503 id=2503 data-nosnippet>2503</a>            inner: <span class="self">self</span>.inner.insert_entry(()),
-<a href=#2504 id=2504 data-nosnippet>2504</a>        }
-<a href=#2505 id=2505 data-nosnippet>2505</a>    }
-<a href=#2506 id=2506 data-nosnippet>2506</a>}
-<a href=#2507 id=2507 data-nosnippet>2507</a>
-<a href=#2508 id=2508 data-nosnippet>2508</a><span class="attr">#[expect(dead_code)]
-<a href=#2509 id=2509 data-nosnippet>2509</a></span><span class="kw">fn </span>assert_covariance() {
-<a href=#2510 id=2510 data-nosnippet>2510</a>    <span class="kw">fn </span>set&lt;<span class="lifetime">'new</span>&gt;(v: HashSet&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt;) -&gt; HashSet&lt;<span class="kw-2">&amp;</span><span class="lifetime">'new </span>str&gt; {
-<a href=#2511 id=2511 data-nosnippet>2511</a>        v
-<a href=#2512 id=2512 data-nosnippet>2512</a>    }
-<a href=#2513 id=2513 data-nosnippet>2513</a>    <span class="kw">fn </span>iter&lt;<span class="lifetime">'a</span>, <span class="lifetime">'new</span>&gt;(v: Iter&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt;) -&gt; Iter&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'new </span>str&gt; {
-<a href=#2514 id=2514 data-nosnippet>2514</a>        v
-<a href=#2515 id=2515 data-nosnippet>2515</a>    }
-<a href=#2516 id=2516 data-nosnippet>2516</a>    <span class="kw">fn </span>into_iter&lt;<span class="lifetime">'new</span>, A: Allocator&gt;(v: IntoIter&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, A&gt;) -&gt; IntoIter&lt;<span class="kw-2">&amp;</span><span class="lifetime">'new </span>str, A&gt; {
-<a href=#2517 id=2517 data-nosnippet>2517</a>        v
-<a href=#2518 id=2518 data-nosnippet>2518</a>    }
-<a href=#2519 id=2519 data-nosnippet>2519</a>    <span class="kw">fn </span>difference&lt;<span class="lifetime">'a</span>, <span class="lifetime">'new</span>, A: Allocator&gt;(
-<a href=#2520 id=2520 data-nosnippet>2520</a>        v: Difference&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, DefaultHashBuilder, A&gt;,
-<a href=#2521 id=2521 data-nosnippet>2521</a>    ) -&gt; Difference&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'new </span>str, DefaultHashBuilder, A&gt; {
-<a href=#2522 id=2522 data-nosnippet>2522</a>        v
-<a href=#2523 id=2523 data-nosnippet>2523</a>    }
-<a href=#2524 id=2524 data-nosnippet>2524</a>    <span class="kw">fn </span>symmetric_difference&lt;<span class="lifetime">'a</span>, <span class="lifetime">'new</span>, A: Allocator&gt;(
-<a href=#2525 id=2525 data-nosnippet>2525</a>        v: SymmetricDifference&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, DefaultHashBuilder, A&gt;,
-<a href=#2526 id=2526 data-nosnippet>2526</a>    ) -&gt; SymmetricDifference&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'new </span>str, DefaultHashBuilder, A&gt; {
-<a href=#2527 id=2527 data-nosnippet>2527</a>        v
-<a href=#2528 id=2528 data-nosnippet>2528</a>    }
-<a href=#2529 id=2529 data-nosnippet>2529</a>    <span class="kw">fn </span>intersection&lt;<span class="lifetime">'a</span>, <span class="lifetime">'new</span>, A: Allocator&gt;(
-<a href=#2530 id=2530 data-nosnippet>2530</a>        v: Intersection&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, DefaultHashBuilder, A&gt;,
-<a href=#2531 id=2531 data-nosnippet>2531</a>    ) -&gt; Intersection&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'new </span>str, DefaultHashBuilder, A&gt; {
-<a href=#2532 id=2532 data-nosnippet>2532</a>        v
-<a href=#2533 id=2533 data-nosnippet>2533</a>    }
-<a href=#2534 id=2534 data-nosnippet>2534</a>    <span class="kw">fn </span>union&lt;<span class="lifetime">'a</span>, <span class="lifetime">'new</span>, A: Allocator&gt;(
-<a href=#2535 id=2535 data-nosnippet>2535</a>        v: Union&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, DefaultHashBuilder, A&gt;,
-<a href=#2536 id=2536 data-nosnippet>2536</a>    ) -&gt; Union&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'new </span>str, DefaultHashBuilder, A&gt; {
-<a href=#2537 id=2537 data-nosnippet>2537</a>        v
-<a href=#2538 id=2538 data-nosnippet>2538</a>    }
-<a href=#2539 id=2539 data-nosnippet>2539</a>    <span class="kw">fn </span>drain&lt;<span class="lifetime">'new</span>, A: Allocator&gt;(d: Drain&lt;<span class="lifetime">'static</span>, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, A&gt;) -&gt; Drain&lt;<span class="lifetime">'new</span>, <span class="kw-2">&amp;</span><span class="lifetime">'new </span>str, A&gt; {
-<a href=#2540 id=2540 data-nosnippet>2540</a>        d
-<a href=#2541 id=2541 data-nosnippet>2541</a>    }
-<a href=#2542 id=2542 data-nosnippet>2542</a>}
-<a href=#2543 id=2543 data-nosnippet>2543</a>
-<a href=#2544 id=2544 data-nosnippet>2544</a><span class="attr">#[cfg(test)]
-<a href=#2545 id=2545 data-nosnippet>2545</a></span><span class="kw">mod </span>test_set {
-<a href=#2546 id=2546 data-nosnippet>2546</a>    <span class="kw">use super</span>::{Equivalent, HashSet};
-<a href=#2547 id=2547 data-nosnippet>2547</a>    <span class="kw">use </span><span class="kw">crate</span>::DefaultHashBuilder;
-<a href=#2548 id=2548 data-nosnippet>2548</a>    <span class="kw">use </span><span class="kw">crate</span>::map::make_hash;
-<a href=#2549 id=2549 data-nosnippet>2549</a>    <span class="kw">use </span>std::vec::Vec;
-<a href=#2550 id=2550 data-nosnippet>2550</a>
-<a href=#2551 id=2551 data-nosnippet>2551</a>    <span class="attr">#[test]
-<a href=#2552 id=2552 data-nosnippet>2552</a>    </span><span class="kw">fn </span>test_zero_capacities() {
-<a href=#2553 id=2553 data-nosnippet>2553</a>        <span class="kw">type </span>HS = HashSet&lt;i32&gt;;
-<a href=#2554 id=2554 data-nosnippet>2554</a>
-<a href=#2555 id=2555 data-nosnippet>2555</a>        <span class="kw">let </span>s = HS::new();
-<a href=#2556 id=2556 data-nosnippet>2556</a>        <span class="macro">assert_eq!</span>(s.capacity(), <span class="number">0</span>);
-<a href=#2557 id=2557 data-nosnippet>2557</a>
-<a href=#2558 id=2558 data-nosnippet>2558</a>        <span class="kw">let </span>s = HS::default();
-<a href=#2559 id=2559 data-nosnippet>2559</a>        <span class="macro">assert_eq!</span>(s.capacity(), <span class="number">0</span>);
-<a href=#2560 id=2560 data-nosnippet>2560</a>
-<a href=#2561 id=2561 data-nosnippet>2561</a>        <span class="kw">let </span>s = HS::with_hasher(DefaultHashBuilder::default());
-<a href=#2562 id=2562 data-nosnippet>2562</a>        <span class="macro">assert_eq!</span>(s.capacity(), <span class="number">0</span>);
-<a href=#2563 id=2563 data-nosnippet>2563</a>
-<a href=#2564 id=2564 data-nosnippet>2564</a>        <span class="kw">let </span>s = HS::with_capacity(<span class="number">0</span>);
-<a href=#2565 id=2565 data-nosnippet>2565</a>        <span class="macro">assert_eq!</span>(s.capacity(), <span class="number">0</span>);
-<a href=#2566 id=2566 data-nosnippet>2566</a>
-<a href=#2567 id=2567 data-nosnippet>2567</a>        <span class="kw">let </span>s = HS::with_capacity_and_hasher(<span class="number">0</span>, DefaultHashBuilder::default());
-<a href=#2568 id=2568 data-nosnippet>2568</a>        <span class="macro">assert_eq!</span>(s.capacity(), <span class="number">0</span>);
-<a href=#2569 id=2569 data-nosnippet>2569</a>
-<a href=#2570 id=2570 data-nosnippet>2570</a>        <span class="kw">let </span><span class="kw-2">mut </span>s = HS::new();
-<a href=#2571 id=2571 data-nosnippet>2571</a>        s.insert(<span class="number">1</span>);
-<a href=#2572 id=2572 data-nosnippet>2572</a>        s.insert(<span class="number">2</span>);
-<a href=#2573 id=2573 data-nosnippet>2573</a>        s.remove(<span class="kw-2">&amp;</span><span class="number">1</span>);
-<a href=#2574 id=2574 data-nosnippet>2574</a>        s.remove(<span class="kw-2">&amp;</span><span class="number">2</span>);
-<a href=#2575 id=2575 data-nosnippet>2575</a>        s.shrink_to_fit();
-<a href=#2576 id=2576 data-nosnippet>2576</a>        <span class="macro">assert_eq!</span>(s.capacity(), <span class="number">0</span>);
-<a href=#2577 id=2577 data-nosnippet>2577</a>
-<a href=#2578 id=2578 data-nosnippet>2578</a>        <span class="kw">let </span><span class="kw-2">mut </span>s = HS::new();
-<a href=#2579 id=2579 data-nosnippet>2579</a>        s.reserve(<span class="number">0</span>);
-<a href=#2580 id=2580 data-nosnippet>2580</a>        <span class="macro">assert_eq!</span>(s.capacity(), <span class="number">0</span>);
-<a href=#2581 id=2581 data-nosnippet>2581</a>    }
+<a href=#2496 id=2496 data-nosnippet>2496</a>    /// use hashbrown::hash_set::{Entry, HashSet};
+<a href=#2497 id=2497 data-nosnippet>2497</a>    ///
+<a href=#2498 id=2498 data-nosnippet>2498</a>    /// let mut set: HashSet&lt;&amp;str&gt; = HashSet::new();
+<a href=#2499 id=2499 data-nosnippet>2499</a>    ///
+<a href=#2500 id=2500 data-nosnippet>2500</a>    /// match set.entry("poneyland") {
+<a href=#2501 id=2501 data-nosnippet>2501</a>    ///     Entry::Occupied(_) =&gt; panic!(),
+<a href=#2502 id=2502 data-nosnippet>2502</a>    ///     Entry::Vacant(v) =&gt; assert_eq!(v.into_value(), "poneyland"),
+<a href=#2503 id=2503 data-nosnippet>2503</a>    /// }
+<a href=#2504 id=2504 data-nosnippet>2504</a>    /// ```
+<a href=#2505 id=2505 data-nosnippet>2505</a>    </span><span class="attr">#[cfg_attr(feature = <span class="string">"inline-more"</span>, inline)]
+<a href=#2506 id=2506 data-nosnippet>2506</a>    </span><span class="kw">pub fn </span>into_value(<span class="self">self</span>) -&gt; T {
+<a href=#2507 id=2507 data-nosnippet>2507</a>        <span class="self">self</span>.inner.into_key()
+<a href=#2508 id=2508 data-nosnippet>2508</a>    }
+<a href=#2509 id=2509 data-nosnippet>2509</a>
+<a href=#2510 id=2510 data-nosnippet>2510</a>    <span class="doccomment">/// Sets the value of the entry with the `VacantEntry`'s value.
+<a href=#2511 id=2511 data-nosnippet>2511</a>    ///
+<a href=#2512 id=2512 data-nosnippet>2512</a>    /// # Examples
+<a href=#2513 id=2513 data-nosnippet>2513</a>    ///
+<a href=#2514 id=2514 data-nosnippet>2514</a>    /// ```
+<a href=#2515 id=2515 data-nosnippet>2515</a>    /// use hashbrown::HashSet;
+<a href=#2516 id=2516 data-nosnippet>2516</a>    /// use hashbrown::hash_set::Entry;
+<a href=#2517 id=2517 data-nosnippet>2517</a>    ///
+<a href=#2518 id=2518 data-nosnippet>2518</a>    /// let mut set: HashSet&lt;&amp;str&gt; = HashSet::new();
+<a href=#2519 id=2519 data-nosnippet>2519</a>    ///
+<a href=#2520 id=2520 data-nosnippet>2520</a>    /// if let Entry::Vacant(o) = set.entry("poneyland") {
+<a href=#2521 id=2521 data-nosnippet>2521</a>    ///     o.insert();
+<a href=#2522 id=2522 data-nosnippet>2522</a>    /// }
+<a href=#2523 id=2523 data-nosnippet>2523</a>    /// assert!(set.contains("poneyland"));
+<a href=#2524 id=2524 data-nosnippet>2524</a>    /// ```
+<a href=#2525 id=2525 data-nosnippet>2525</a>    </span><span class="attr">#[cfg_attr(feature = <span class="string">"inline-more"</span>, inline)]
+<a href=#2526 id=2526 data-nosnippet>2526</a>    </span><span class="kw">pub fn </span>insert(<span class="self">self</span>) -&gt; OccupiedEntry&lt;<span class="lifetime">'a</span>, T, S, A&gt;
+<a href=#2527 id=2527 data-nosnippet>2527</a>    <span class="kw">where
+<a href=#2528 id=2528 data-nosnippet>2528</a>        </span>T: Hash,
+<a href=#2529 id=2529 data-nosnippet>2529</a>        S: BuildHasher,
+<a href=#2530 id=2530 data-nosnippet>2530</a>    {
+<a href=#2531 id=2531 data-nosnippet>2531</a>        OccupiedEntry {
+<a href=#2532 id=2532 data-nosnippet>2532</a>            inner: <span class="self">self</span>.inner.insert_entry(()),
+<a href=#2533 id=2533 data-nosnippet>2533</a>        }
+<a href=#2534 id=2534 data-nosnippet>2534</a>    }
+<a href=#2535 id=2535 data-nosnippet>2535</a>}
+<a href=#2536 id=2536 data-nosnippet>2536</a>
+<a href=#2537 id=2537 data-nosnippet>2537</a><span class="attr">#[expect(dead_code)]
+<a href=#2538 id=2538 data-nosnippet>2538</a></span><span class="kw">fn </span>assert_covariance() {
+<a href=#2539 id=2539 data-nosnippet>2539</a>    <span class="kw">fn </span>set&lt;<span class="lifetime">'new</span>, S: BuildHasher, A: Allocator&gt;(
+<a href=#2540 id=2540 data-nosnippet>2540</a>        v: HashSet&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, S, A&gt;,
+<a href=#2541 id=2541 data-nosnippet>2541</a>    ) -&gt; HashSet&lt;<span class="kw-2">&amp;</span><span class="lifetime">'new </span>str, S, A&gt; {
+<a href=#2542 id=2542 data-nosnippet>2542</a>        v
+<a href=#2543 id=2543 data-nosnippet>2543</a>    }
+<a href=#2544 id=2544 data-nosnippet>2544</a>    <span class="kw">fn </span>iter&lt;<span class="lifetime">'a</span>, <span class="lifetime">'new</span>&gt;(v: Iter&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str&gt;) -&gt; Iter&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'new </span>str&gt; {
+<a href=#2545 id=2545 data-nosnippet>2545</a>        v
+<a href=#2546 id=2546 data-nosnippet>2546</a>    }
+<a href=#2547 id=2547 data-nosnippet>2547</a>    <span class="kw">fn </span>into_iter&lt;<span class="lifetime">'new</span>, A: Allocator&gt;(v: IntoIter&lt;<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, A&gt;) -&gt; IntoIter&lt;<span class="kw-2">&amp;</span><span class="lifetime">'new </span>str, A&gt; {
+<a href=#2548 id=2548 data-nosnippet>2548</a>        v
+<a href=#2549 id=2549 data-nosnippet>2549</a>    }
+<a href=#2550 id=2550 data-nosnippet>2550</a>    <span class="kw">fn </span>difference&lt;<span class="lifetime">'a</span>, <span class="lifetime">'new</span>, A: Allocator&gt;(
+<a href=#2551 id=2551 data-nosnippet>2551</a>        v: Difference&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, DefaultHashBuilder, A&gt;,
+<a href=#2552 id=2552 data-nosnippet>2552</a>    ) -&gt; Difference&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'new </span>str, DefaultHashBuilder, A&gt; {
+<a href=#2553 id=2553 data-nosnippet>2553</a>        v
+<a href=#2554 id=2554 data-nosnippet>2554</a>    }
+<a href=#2555 id=2555 data-nosnippet>2555</a>    <span class="kw">fn </span>symmetric_difference&lt;<span class="lifetime">'a</span>, <span class="lifetime">'new</span>, A: Allocator&gt;(
+<a href=#2556 id=2556 data-nosnippet>2556</a>        v: SymmetricDifference&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, DefaultHashBuilder, A&gt;,
+<a href=#2557 id=2557 data-nosnippet>2557</a>    ) -&gt; SymmetricDifference&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'new </span>str, DefaultHashBuilder, A&gt; {
+<a href=#2558 id=2558 data-nosnippet>2558</a>        v
+<a href=#2559 id=2559 data-nosnippet>2559</a>    }
+<a href=#2560 id=2560 data-nosnippet>2560</a>    <span class="kw">fn </span>intersection&lt;<span class="lifetime">'a</span>, <span class="lifetime">'new</span>, A: Allocator&gt;(
+<a href=#2561 id=2561 data-nosnippet>2561</a>        v: Intersection&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, DefaultHashBuilder, A&gt;,
+<a href=#2562 id=2562 data-nosnippet>2562</a>    ) -&gt; Intersection&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'new </span>str, DefaultHashBuilder, A&gt; {
+<a href=#2563 id=2563 data-nosnippet>2563</a>        v
+<a href=#2564 id=2564 data-nosnippet>2564</a>    }
+<a href=#2565 id=2565 data-nosnippet>2565</a>    <span class="kw">fn </span>union&lt;<span class="lifetime">'a</span>, <span class="lifetime">'new</span>, A: Allocator&gt;(
+<a href=#2566 id=2566 data-nosnippet>2566</a>        v: Union&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, DefaultHashBuilder, A&gt;,
+<a href=#2567 id=2567 data-nosnippet>2567</a>    ) -&gt; Union&lt;<span class="lifetime">'a</span>, <span class="kw-2">&amp;</span><span class="lifetime">'new </span>str, DefaultHashBuilder, A&gt; {
+<a href=#2568 id=2568 data-nosnippet>2568</a>        v
+<a href=#2569 id=2569 data-nosnippet>2569</a>    }
+<a href=#2570 id=2570 data-nosnippet>2570</a>    <span class="kw">fn </span>drain&lt;<span class="lifetime">'new</span>, A: Allocator&gt;(d: Drain&lt;<span class="lifetime">'static</span>, <span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, A&gt;) -&gt; Drain&lt;<span class="lifetime">'new</span>, <span class="kw-2">&amp;</span><span class="lifetime">'new </span>str, A&gt; {
+<a href=#2571 id=2571 data-nosnippet>2571</a>        d
+<a href=#2572 id=2572 data-nosnippet>2572</a>    }
+<a href=#2573 id=2573 data-nosnippet>2573</a>}
+<a href=#2574 id=2574 data-nosnippet>2574</a>
+<a href=#2575 id=2575 data-nosnippet>2575</a><span class="attr">#[cfg(test)]
+<a href=#2576 id=2576 data-nosnippet>2576</a></span><span class="kw">mod </span>test_set {
+<a href=#2577 id=2577 data-nosnippet>2577</a>    <span class="kw">use </span><span class="kw">super</span>::Entry::{Occupied, Vacant};
+<a href=#2578 id=2578 data-nosnippet>2578</a>    <span class="kw">use super</span>::{Equivalent, HashSet};
+<a href=#2579 id=2579 data-nosnippet>2579</a>    <span class="kw">use </span><span class="kw">crate</span>::DefaultHashBuilder;
+<a href=#2580 id=2580 data-nosnippet>2580</a>    <span class="kw">use </span><span class="kw">crate</span>::map::make_hash;
+<a href=#2581 id=2581 data-nosnippet>2581</a>    <span class="kw">use </span>std::vec::Vec;
 <a href=#2582 id=2582 data-nosnippet>2582</a>
 <a href=#2583 id=2583 data-nosnippet>2583</a>    <span class="attr">#[test]
-<a href=#2584 id=2584 data-nosnippet>2584</a>    </span><span class="kw">fn </span>test_disjoint() {
-<a href=#2585 id=2585 data-nosnippet>2585</a>        <span class="kw">let </span><span class="kw-2">mut </span>xs = HashSet::new();
-<a href=#2586 id=2586 data-nosnippet>2586</a>        <span class="kw">let </span><span class="kw-2">mut </span>ys = HashSet::new();
-<a href=#2587 id=2587 data-nosnippet>2587</a>        <span class="macro">assert!</span>(xs.is_disjoint(<span class="kw-2">&amp;</span>ys));
-<a href=#2588 id=2588 data-nosnippet>2588</a>        <span class="macro">assert!</span>(ys.is_disjoint(<span class="kw-2">&amp;</span>xs));
-<a href=#2589 id=2589 data-nosnippet>2589</a>        <span class="macro">assert!</span>(xs.insert(<span class="number">5</span>));
-<a href=#2590 id=2590 data-nosnippet>2590</a>        <span class="macro">assert!</span>(ys.insert(<span class="number">11</span>));
-<a href=#2591 id=2591 data-nosnippet>2591</a>        <span class="macro">assert!</span>(xs.is_disjoint(<span class="kw-2">&amp;</span>ys));
-<a href=#2592 id=2592 data-nosnippet>2592</a>        <span class="macro">assert!</span>(ys.is_disjoint(<span class="kw-2">&amp;</span>xs));
-<a href=#2593 id=2593 data-nosnippet>2593</a>        <span class="macro">assert!</span>(xs.insert(<span class="number">7</span>));
-<a href=#2594 id=2594 data-nosnippet>2594</a>        <span class="macro">assert!</span>(xs.insert(<span class="number">19</span>));
-<a href=#2595 id=2595 data-nosnippet>2595</a>        <span class="macro">assert!</span>(xs.insert(<span class="number">4</span>));
-<a href=#2596 id=2596 data-nosnippet>2596</a>        <span class="macro">assert!</span>(ys.insert(<span class="number">2</span>));
-<a href=#2597 id=2597 data-nosnippet>2597</a>        <span class="macro">assert!</span>(ys.insert(-<span class="number">11</span>));
-<a href=#2598 id=2598 data-nosnippet>2598</a>        <span class="macro">assert!</span>(xs.is_disjoint(<span class="kw-2">&amp;</span>ys));
-<a href=#2599 id=2599 data-nosnippet>2599</a>        <span class="macro">assert!</span>(ys.is_disjoint(<span class="kw-2">&amp;</span>xs));
-<a href=#2600 id=2600 data-nosnippet>2600</a>        <span class="macro">assert!</span>(ys.insert(<span class="number">7</span>));
-<a href=#2601 id=2601 data-nosnippet>2601</a>        <span class="macro">assert!</span>(!xs.is_disjoint(<span class="kw-2">&amp;</span>ys));
-<a href=#2602 id=2602 data-nosnippet>2602</a>        <span class="macro">assert!</span>(!ys.is_disjoint(<span class="kw-2">&amp;</span>xs));
-<a href=#2603 id=2603 data-nosnippet>2603</a>    }
-<a href=#2604 id=2604 data-nosnippet>2604</a>
-<a href=#2605 id=2605 data-nosnippet>2605</a>    <span class="attr">#[test]
-<a href=#2606 id=2606 data-nosnippet>2606</a>    </span><span class="kw">fn </span>test_subset_and_superset() {
-<a href=#2607 id=2607 data-nosnippet>2607</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = HashSet::new();
-<a href=#2608 id=2608 data-nosnippet>2608</a>        <span class="macro">assert!</span>(a.insert(<span class="number">0</span>));
-<a href=#2609 id=2609 data-nosnippet>2609</a>        <span class="macro">assert!</span>(a.insert(<span class="number">5</span>));
-<a href=#2610 id=2610 data-nosnippet>2610</a>        <span class="macro">assert!</span>(a.insert(<span class="number">11</span>));
-<a href=#2611 id=2611 data-nosnippet>2611</a>        <span class="macro">assert!</span>(a.insert(<span class="number">7</span>));
-<a href=#2612 id=2612 data-nosnippet>2612</a>
-<a href=#2613 id=2613 data-nosnippet>2613</a>        <span class="kw">let </span><span class="kw-2">mut </span>b = HashSet::new();
-<a href=#2614 id=2614 data-nosnippet>2614</a>        <span class="macro">assert!</span>(b.insert(<span class="number">0</span>));
-<a href=#2615 id=2615 data-nosnippet>2615</a>        <span class="macro">assert!</span>(b.insert(<span class="number">7</span>));
-<a href=#2616 id=2616 data-nosnippet>2616</a>        <span class="macro">assert!</span>(b.insert(<span class="number">19</span>));
-<a href=#2617 id=2617 data-nosnippet>2617</a>        <span class="macro">assert!</span>(b.insert(<span class="number">250</span>));
-<a href=#2618 id=2618 data-nosnippet>2618</a>        <span class="macro">assert!</span>(b.insert(<span class="number">11</span>));
-<a href=#2619 id=2619 data-nosnippet>2619</a>        <span class="macro">assert!</span>(b.insert(<span class="number">200</span>));
-<a href=#2620 id=2620 data-nosnippet>2620</a>
-<a href=#2621 id=2621 data-nosnippet>2621</a>        <span class="macro">assert!</span>(!a.is_subset(<span class="kw-2">&amp;</span>b));
-<a href=#2622 id=2622 data-nosnippet>2622</a>        <span class="macro">assert!</span>(!a.is_superset(<span class="kw-2">&amp;</span>b));
-<a href=#2623 id=2623 data-nosnippet>2623</a>        <span class="macro">assert!</span>(!b.is_subset(<span class="kw-2">&amp;</span>a));
-<a href=#2624 id=2624 data-nosnippet>2624</a>        <span class="macro">assert!</span>(!b.is_superset(<span class="kw-2">&amp;</span>a));
-<a href=#2625 id=2625 data-nosnippet>2625</a>
-<a href=#2626 id=2626 data-nosnippet>2626</a>        <span class="macro">assert!</span>(b.insert(<span class="number">5</span>));
-<a href=#2627 id=2627 data-nosnippet>2627</a>
-<a href=#2628 id=2628 data-nosnippet>2628</a>        <span class="macro">assert!</span>(a.is_subset(<span class="kw-2">&amp;</span>b));
-<a href=#2629 id=2629 data-nosnippet>2629</a>        <span class="macro">assert!</span>(!a.is_superset(<span class="kw-2">&amp;</span>b));
-<a href=#2630 id=2630 data-nosnippet>2630</a>        <span class="macro">assert!</span>(!b.is_subset(<span class="kw-2">&amp;</span>a));
-<a href=#2631 id=2631 data-nosnippet>2631</a>        <span class="macro">assert!</span>(b.is_superset(<span class="kw-2">&amp;</span>a));
-<a href=#2632 id=2632 data-nosnippet>2632</a>    }
-<a href=#2633 id=2633 data-nosnippet>2633</a>
-<a href=#2634 id=2634 data-nosnippet>2634</a>    <span class="attr">#[test]
-<a href=#2635 id=2635 data-nosnippet>2635</a>    </span><span class="kw">fn </span>test_iterate() {
-<a href=#2636 id=2636 data-nosnippet>2636</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = HashSet::new();
-<a href=#2637 id=2637 data-nosnippet>2637</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">32 </span>{
-<a href=#2638 id=2638 data-nosnippet>2638</a>            <span class="macro">assert!</span>(a.insert(i));
-<a href=#2639 id=2639 data-nosnippet>2639</a>        }
-<a href=#2640 id=2640 data-nosnippet>2640</a>        <span class="kw">let </span><span class="kw-2">mut </span>observed: u32 = <span class="number">0</span>;
-<a href=#2641 id=2641 data-nosnippet>2641</a>        <span class="kw">for </span>k <span class="kw">in </span><span class="kw-2">&amp;</span>a {
-<a href=#2642 id=2642 data-nosnippet>2642</a>            observed |= <span class="number">1 </span>&lt;&lt; <span class="kw-2">*</span>k;
-<a href=#2643 id=2643 data-nosnippet>2643</a>        }
-<a href=#2644 id=2644 data-nosnippet>2644</a>        <span class="macro">assert_eq!</span>(observed, <span class="number">0xFFFF_FFFF</span>);
-<a href=#2645 id=2645 data-nosnippet>2645</a>    }
-<a href=#2646 id=2646 data-nosnippet>2646</a>
-<a href=#2647 id=2647 data-nosnippet>2647</a>    <span class="attr">#[test]
-<a href=#2648 id=2648 data-nosnippet>2648</a>    </span><span class="kw">fn </span>test_intersection() {
-<a href=#2649 id=2649 data-nosnippet>2649</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = HashSet::new();
-<a href=#2650 id=2650 data-nosnippet>2650</a>        <span class="kw">let </span><span class="kw-2">mut </span>b = HashSet::new();
-<a href=#2651 id=2651 data-nosnippet>2651</a>
-<a href=#2652 id=2652 data-nosnippet>2652</a>        <span class="macro">assert!</span>(a.insert(<span class="number">11</span>));
-<a href=#2653 id=2653 data-nosnippet>2653</a>        <span class="macro">assert!</span>(a.insert(<span class="number">1</span>));
-<a href=#2654 id=2654 data-nosnippet>2654</a>        <span class="macro">assert!</span>(a.insert(<span class="number">3</span>));
-<a href=#2655 id=2655 data-nosnippet>2655</a>        <span class="macro">assert!</span>(a.insert(<span class="number">77</span>));
-<a href=#2656 id=2656 data-nosnippet>2656</a>        <span class="macro">assert!</span>(a.insert(<span class="number">103</span>));
-<a href=#2657 id=2657 data-nosnippet>2657</a>        <span class="macro">assert!</span>(a.insert(<span class="number">5</span>));
-<a href=#2658 id=2658 data-nosnippet>2658</a>        <span class="macro">assert!</span>(a.insert(-<span class="number">5</span>));
+<a href=#2584 id=2584 data-nosnippet>2584</a>    </span><span class="kw">fn </span>test_zero_capacities() {
+<a href=#2585 id=2585 data-nosnippet>2585</a>        <span class="kw">type </span>HS = HashSet&lt;i32&gt;;
+<a href=#2586 id=2586 data-nosnippet>2586</a>
+<a href=#2587 id=2587 data-nosnippet>2587</a>        <span class="kw">let </span>s = HS::new();
+<a href=#2588 id=2588 data-nosnippet>2588</a>        <span class="macro">assert_eq!</span>(s.capacity(), <span class="number">0</span>);
+<a href=#2589 id=2589 data-nosnippet>2589</a>
+<a href=#2590 id=2590 data-nosnippet>2590</a>        <span class="kw">let </span>s = HS::default();
+<a href=#2591 id=2591 data-nosnippet>2591</a>        <span class="macro">assert_eq!</span>(s.capacity(), <span class="number">0</span>);
+<a href=#2592 id=2592 data-nosnippet>2592</a>
+<a href=#2593 id=2593 data-nosnippet>2593</a>        <span class="kw">let </span>s = HS::with_hasher(DefaultHashBuilder::default());
+<a href=#2594 id=2594 data-nosnippet>2594</a>        <span class="macro">assert_eq!</span>(s.capacity(), <span class="number">0</span>);
+<a href=#2595 id=2595 data-nosnippet>2595</a>
+<a href=#2596 id=2596 data-nosnippet>2596</a>        <span class="kw">let </span>s = HS::with_capacity(<span class="number">0</span>);
+<a href=#2597 id=2597 data-nosnippet>2597</a>        <span class="macro">assert_eq!</span>(s.capacity(), <span class="number">0</span>);
+<a href=#2598 id=2598 data-nosnippet>2598</a>
+<a href=#2599 id=2599 data-nosnippet>2599</a>        <span class="kw">let </span>s = HS::with_capacity_and_hasher(<span class="number">0</span>, DefaultHashBuilder::default());
+<a href=#2600 id=2600 data-nosnippet>2600</a>        <span class="macro">assert_eq!</span>(s.capacity(), <span class="number">0</span>);
+<a href=#2601 id=2601 data-nosnippet>2601</a>
+<a href=#2602 id=2602 data-nosnippet>2602</a>        <span class="kw">let </span><span class="kw-2">mut </span>s = HS::new();
+<a href=#2603 id=2603 data-nosnippet>2603</a>        s.insert(<span class="number">1</span>);
+<a href=#2604 id=2604 data-nosnippet>2604</a>        s.insert(<span class="number">2</span>);
+<a href=#2605 id=2605 data-nosnippet>2605</a>        s.remove(<span class="kw-2">&amp;</span><span class="number">1</span>);
+<a href=#2606 id=2606 data-nosnippet>2606</a>        s.remove(<span class="kw-2">&amp;</span><span class="number">2</span>);
+<a href=#2607 id=2607 data-nosnippet>2607</a>        s.shrink_to_fit();
+<a href=#2608 id=2608 data-nosnippet>2608</a>        <span class="macro">assert_eq!</span>(s.capacity(), <span class="number">0</span>);
+<a href=#2609 id=2609 data-nosnippet>2609</a>
+<a href=#2610 id=2610 data-nosnippet>2610</a>        <span class="kw">let </span><span class="kw-2">mut </span>s = HS::new();
+<a href=#2611 id=2611 data-nosnippet>2611</a>        s.reserve(<span class="number">0</span>);
+<a href=#2612 id=2612 data-nosnippet>2612</a>        <span class="macro">assert_eq!</span>(s.capacity(), <span class="number">0</span>);
+<a href=#2613 id=2613 data-nosnippet>2613</a>    }
+<a href=#2614 id=2614 data-nosnippet>2614</a>
+<a href=#2615 id=2615 data-nosnippet>2615</a>    <span class="attr">#[test]
+<a href=#2616 id=2616 data-nosnippet>2616</a>    </span><span class="kw">fn </span>test_disjoint() {
+<a href=#2617 id=2617 data-nosnippet>2617</a>        <span class="kw">let </span><span class="kw-2">mut </span>xs = HashSet::new();
+<a href=#2618 id=2618 data-nosnippet>2618</a>        <span class="kw">let </span><span class="kw-2">mut </span>ys = HashSet::new();
+<a href=#2619 id=2619 data-nosnippet>2619</a>        <span class="macro">assert!</span>(xs.is_disjoint(<span class="kw-2">&amp;</span>ys));
+<a href=#2620 id=2620 data-nosnippet>2620</a>        <span class="macro">assert!</span>(ys.is_disjoint(<span class="kw-2">&amp;</span>xs));
+<a href=#2621 id=2621 data-nosnippet>2621</a>        <span class="macro">assert!</span>(xs.insert(<span class="number">5</span>));
+<a href=#2622 id=2622 data-nosnippet>2622</a>        <span class="macro">assert!</span>(ys.insert(<span class="number">11</span>));
+<a href=#2623 id=2623 data-nosnippet>2623</a>        <span class="macro">assert!</span>(xs.is_disjoint(<span class="kw-2">&amp;</span>ys));
+<a href=#2624 id=2624 data-nosnippet>2624</a>        <span class="macro">assert!</span>(ys.is_disjoint(<span class="kw-2">&amp;</span>xs));
+<a href=#2625 id=2625 data-nosnippet>2625</a>        <span class="macro">assert!</span>(xs.insert(<span class="number">7</span>));
+<a href=#2626 id=2626 data-nosnippet>2626</a>        <span class="macro">assert!</span>(xs.insert(<span class="number">19</span>));
+<a href=#2627 id=2627 data-nosnippet>2627</a>        <span class="macro">assert!</span>(xs.insert(<span class="number">4</span>));
+<a href=#2628 id=2628 data-nosnippet>2628</a>        <span class="macro">assert!</span>(ys.insert(<span class="number">2</span>));
+<a href=#2629 id=2629 data-nosnippet>2629</a>        <span class="macro">assert!</span>(ys.insert(-<span class="number">11</span>));
+<a href=#2630 id=2630 data-nosnippet>2630</a>        <span class="macro">assert!</span>(xs.is_disjoint(<span class="kw-2">&amp;</span>ys));
+<a href=#2631 id=2631 data-nosnippet>2631</a>        <span class="macro">assert!</span>(ys.is_disjoint(<span class="kw-2">&amp;</span>xs));
+<a href=#2632 id=2632 data-nosnippet>2632</a>        <span class="macro">assert!</span>(ys.insert(<span class="number">7</span>));
+<a href=#2633 id=2633 data-nosnippet>2633</a>        <span class="macro">assert!</span>(!xs.is_disjoint(<span class="kw-2">&amp;</span>ys));
+<a href=#2634 id=2634 data-nosnippet>2634</a>        <span class="macro">assert!</span>(!ys.is_disjoint(<span class="kw-2">&amp;</span>xs));
+<a href=#2635 id=2635 data-nosnippet>2635</a>    }
+<a href=#2636 id=2636 data-nosnippet>2636</a>
+<a href=#2637 id=2637 data-nosnippet>2637</a>    <span class="attr">#[test]
+<a href=#2638 id=2638 data-nosnippet>2638</a>    </span><span class="kw">fn </span>test_subset_and_superset() {
+<a href=#2639 id=2639 data-nosnippet>2639</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = HashSet::new();
+<a href=#2640 id=2640 data-nosnippet>2640</a>        <span class="macro">assert!</span>(a.insert(<span class="number">0</span>));
+<a href=#2641 id=2641 data-nosnippet>2641</a>        <span class="macro">assert!</span>(a.insert(<span class="number">5</span>));
+<a href=#2642 id=2642 data-nosnippet>2642</a>        <span class="macro">assert!</span>(a.insert(<span class="number">11</span>));
+<a href=#2643 id=2643 data-nosnippet>2643</a>        <span class="macro">assert!</span>(a.insert(<span class="number">7</span>));
+<a href=#2644 id=2644 data-nosnippet>2644</a>
+<a href=#2645 id=2645 data-nosnippet>2645</a>        <span class="kw">let </span><span class="kw-2">mut </span>b = HashSet::new();
+<a href=#2646 id=2646 data-nosnippet>2646</a>        <span class="macro">assert!</span>(b.insert(<span class="number">0</span>));
+<a href=#2647 id=2647 data-nosnippet>2647</a>        <span class="macro">assert!</span>(b.insert(<span class="number">7</span>));
+<a href=#2648 id=2648 data-nosnippet>2648</a>        <span class="macro">assert!</span>(b.insert(<span class="number">19</span>));
+<a href=#2649 id=2649 data-nosnippet>2649</a>        <span class="macro">assert!</span>(b.insert(<span class="number">250</span>));
+<a href=#2650 id=2650 data-nosnippet>2650</a>        <span class="macro">assert!</span>(b.insert(<span class="number">11</span>));
+<a href=#2651 id=2651 data-nosnippet>2651</a>        <span class="macro">assert!</span>(b.insert(<span class="number">200</span>));
+<a href=#2652 id=2652 data-nosnippet>2652</a>
+<a href=#2653 id=2653 data-nosnippet>2653</a>        <span class="macro">assert!</span>(!a.is_subset(<span class="kw-2">&amp;</span>b));
+<a href=#2654 id=2654 data-nosnippet>2654</a>        <span class="macro">assert!</span>(!a.is_superset(<span class="kw-2">&amp;</span>b));
+<a href=#2655 id=2655 data-nosnippet>2655</a>        <span class="macro">assert!</span>(!b.is_subset(<span class="kw-2">&amp;</span>a));
+<a href=#2656 id=2656 data-nosnippet>2656</a>        <span class="macro">assert!</span>(!b.is_superset(<span class="kw-2">&amp;</span>a));
+<a href=#2657 id=2657 data-nosnippet>2657</a>
+<a href=#2658 id=2658 data-nosnippet>2658</a>        <span class="macro">assert!</span>(b.insert(<span class="number">5</span>));
 <a href=#2659 id=2659 data-nosnippet>2659</a>
-<a href=#2660 id=2660 data-nosnippet>2660</a>        <span class="macro">assert!</span>(b.insert(<span class="number">2</span>));
-<a href=#2661 id=2661 data-nosnippet>2661</a>        <span class="macro">assert!</span>(b.insert(<span class="number">11</span>));
-<a href=#2662 id=2662 data-nosnippet>2662</a>        <span class="macro">assert!</span>(b.insert(<span class="number">77</span>));
-<a href=#2663 id=2663 data-nosnippet>2663</a>        <span class="macro">assert!</span>(b.insert(-<span class="number">9</span>));
-<a href=#2664 id=2664 data-nosnippet>2664</a>        <span class="macro">assert!</span>(b.insert(-<span class="number">42</span>));
-<a href=#2665 id=2665 data-nosnippet>2665</a>        <span class="macro">assert!</span>(b.insert(<span class="number">5</span>));
-<a href=#2666 id=2666 data-nosnippet>2666</a>        <span class="macro">assert!</span>(b.insert(<span class="number">3</span>));
-<a href=#2667 id=2667 data-nosnippet>2667</a>
-<a href=#2668 id=2668 data-nosnippet>2668</a>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<a href=#2669 id=2669 data-nosnippet>2669</a>        <span class="kw">let </span>expected = [<span class="number">3</span>, <span class="number">5</span>, <span class="number">11</span>, <span class="number">77</span>];
-<a href=#2670 id=2670 data-nosnippet>2670</a>        <span class="kw">for </span>x <span class="kw">in </span>a.intersection(<span class="kw-2">&amp;</span>b) {
-<a href=#2671 id=2671 data-nosnippet>2671</a>            <span class="macro">assert!</span>(expected.contains(x));
-<a href=#2672 id=2672 data-nosnippet>2672</a>            i += <span class="number">1</span>;
-<a href=#2673 id=2673 data-nosnippet>2673</a>        }
-<a href=#2674 id=2674 data-nosnippet>2674</a>        <span class="macro">assert_eq!</span>(i, expected.len());
-<a href=#2675 id=2675 data-nosnippet>2675</a>    }
-<a href=#2676 id=2676 data-nosnippet>2676</a>
-<a href=#2677 id=2677 data-nosnippet>2677</a>    <span class="attr">#[test]
-<a href=#2678 id=2678 data-nosnippet>2678</a>    </span><span class="kw">fn </span>test_difference() {
-<a href=#2679 id=2679 data-nosnippet>2679</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = HashSet::new();
-<a href=#2680 id=2680 data-nosnippet>2680</a>        <span class="kw">let </span><span class="kw-2">mut </span>b = HashSet::new();
-<a href=#2681 id=2681 data-nosnippet>2681</a>
-<a href=#2682 id=2682 data-nosnippet>2682</a>        <span class="macro">assert!</span>(a.insert(<span class="number">1</span>));
-<a href=#2683 id=2683 data-nosnippet>2683</a>        <span class="macro">assert!</span>(a.insert(<span class="number">3</span>));
-<a href=#2684 id=2684 data-nosnippet>2684</a>        <span class="macro">assert!</span>(a.insert(<span class="number">5</span>));
-<a href=#2685 id=2685 data-nosnippet>2685</a>        <span class="macro">assert!</span>(a.insert(<span class="number">9</span>));
-<a href=#2686 id=2686 data-nosnippet>2686</a>        <span class="macro">assert!</span>(a.insert(<span class="number">11</span>));
-<a href=#2687 id=2687 data-nosnippet>2687</a>
-<a href=#2688 id=2688 data-nosnippet>2688</a>        <span class="macro">assert!</span>(b.insert(<span class="number">3</span>));
-<a href=#2689 id=2689 data-nosnippet>2689</a>        <span class="macro">assert!</span>(b.insert(<span class="number">9</span>));
-<a href=#2690 id=2690 data-nosnippet>2690</a>
-<a href=#2691 id=2691 data-nosnippet>2691</a>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<a href=#2692 id=2692 data-nosnippet>2692</a>        <span class="kw">let </span>expected = [<span class="number">1</span>, <span class="number">5</span>, <span class="number">11</span>];
-<a href=#2693 id=2693 data-nosnippet>2693</a>        <span class="kw">for </span>x <span class="kw">in </span>a.difference(<span class="kw-2">&amp;</span>b) {
-<a href=#2694 id=2694 data-nosnippet>2694</a>            <span class="macro">assert!</span>(expected.contains(x));
-<a href=#2695 id=2695 data-nosnippet>2695</a>            i += <span class="number">1</span>;
-<a href=#2696 id=2696 data-nosnippet>2696</a>        }
-<a href=#2697 id=2697 data-nosnippet>2697</a>        <span class="macro">assert_eq!</span>(i, expected.len());
-<a href=#2698 id=2698 data-nosnippet>2698</a>    }
+<a href=#2660 id=2660 data-nosnippet>2660</a>        <span class="macro">assert!</span>(a.is_subset(<span class="kw-2">&amp;</span>b));
+<a href=#2661 id=2661 data-nosnippet>2661</a>        <span class="macro">assert!</span>(!a.is_superset(<span class="kw-2">&amp;</span>b));
+<a href=#2662 id=2662 data-nosnippet>2662</a>        <span class="macro">assert!</span>(!b.is_subset(<span class="kw-2">&amp;</span>a));
+<a href=#2663 id=2663 data-nosnippet>2663</a>        <span class="macro">assert!</span>(b.is_superset(<span class="kw-2">&amp;</span>a));
+<a href=#2664 id=2664 data-nosnippet>2664</a>    }
+<a href=#2665 id=2665 data-nosnippet>2665</a>
+<a href=#2666 id=2666 data-nosnippet>2666</a>    <span class="attr">#[test]
+<a href=#2667 id=2667 data-nosnippet>2667</a>    </span><span class="kw">fn </span>test_iterate() {
+<a href=#2668 id=2668 data-nosnippet>2668</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = HashSet::new();
+<a href=#2669 id=2669 data-nosnippet>2669</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">32 </span>{
+<a href=#2670 id=2670 data-nosnippet>2670</a>            <span class="macro">assert!</span>(a.insert(i));
+<a href=#2671 id=2671 data-nosnippet>2671</a>        }
+<a href=#2672 id=2672 data-nosnippet>2672</a>        <span class="kw">let </span><span class="kw-2">mut </span>observed: u32 = <span class="number">0</span>;
+<a href=#2673 id=2673 data-nosnippet>2673</a>        <span class="kw">for </span>k <span class="kw">in </span><span class="kw-2">&amp;</span>a {
+<a href=#2674 id=2674 data-nosnippet>2674</a>            observed |= <span class="number">1 </span>&lt;&lt; <span class="kw-2">*</span>k;
+<a href=#2675 id=2675 data-nosnippet>2675</a>        }
+<a href=#2676 id=2676 data-nosnippet>2676</a>        <span class="macro">assert_eq!</span>(observed, <span class="number">0xFFFF_FFFF</span>);
+<a href=#2677 id=2677 data-nosnippet>2677</a>    }
+<a href=#2678 id=2678 data-nosnippet>2678</a>
+<a href=#2679 id=2679 data-nosnippet>2679</a>    <span class="attr">#[test]
+<a href=#2680 id=2680 data-nosnippet>2680</a>    </span><span class="kw">fn </span>test_intersection() {
+<a href=#2681 id=2681 data-nosnippet>2681</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = HashSet::new();
+<a href=#2682 id=2682 data-nosnippet>2682</a>        <span class="kw">let </span><span class="kw-2">mut </span>b = HashSet::new();
+<a href=#2683 id=2683 data-nosnippet>2683</a>
+<a href=#2684 id=2684 data-nosnippet>2684</a>        <span class="macro">assert!</span>(a.insert(<span class="number">11</span>));
+<a href=#2685 id=2685 data-nosnippet>2685</a>        <span class="macro">assert!</span>(a.insert(<span class="number">1</span>));
+<a href=#2686 id=2686 data-nosnippet>2686</a>        <span class="macro">assert!</span>(a.insert(<span class="number">3</span>));
+<a href=#2687 id=2687 data-nosnippet>2687</a>        <span class="macro">assert!</span>(a.insert(<span class="number">77</span>));
+<a href=#2688 id=2688 data-nosnippet>2688</a>        <span class="macro">assert!</span>(a.insert(<span class="number">103</span>));
+<a href=#2689 id=2689 data-nosnippet>2689</a>        <span class="macro">assert!</span>(a.insert(<span class="number">5</span>));
+<a href=#2690 id=2690 data-nosnippet>2690</a>        <span class="macro">assert!</span>(a.insert(-<span class="number">5</span>));
+<a href=#2691 id=2691 data-nosnippet>2691</a>
+<a href=#2692 id=2692 data-nosnippet>2692</a>        <span class="macro">assert!</span>(b.insert(<span class="number">2</span>));
+<a href=#2693 id=2693 data-nosnippet>2693</a>        <span class="macro">assert!</span>(b.insert(<span class="number">11</span>));
+<a href=#2694 id=2694 data-nosnippet>2694</a>        <span class="macro">assert!</span>(b.insert(<span class="number">77</span>));
+<a href=#2695 id=2695 data-nosnippet>2695</a>        <span class="macro">assert!</span>(b.insert(-<span class="number">9</span>));
+<a href=#2696 id=2696 data-nosnippet>2696</a>        <span class="macro">assert!</span>(b.insert(-<span class="number">42</span>));
+<a href=#2697 id=2697 data-nosnippet>2697</a>        <span class="macro">assert!</span>(b.insert(<span class="number">5</span>));
+<a href=#2698 id=2698 data-nosnippet>2698</a>        <span class="macro">assert!</span>(b.insert(<span class="number">3</span>));
 <a href=#2699 id=2699 data-nosnippet>2699</a>
-<a href=#2700 id=2700 data-nosnippet>2700</a>    <span class="attr">#[test]
-<a href=#2701 id=2701 data-nosnippet>2701</a>    </span><span class="kw">fn </span>test_symmetric_difference() {
-<a href=#2702 id=2702 data-nosnippet>2702</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = HashSet::new();
-<a href=#2703 id=2703 data-nosnippet>2703</a>        <span class="kw">let </span><span class="kw-2">mut </span>b = HashSet::new();
-<a href=#2704 id=2704 data-nosnippet>2704</a>
-<a href=#2705 id=2705 data-nosnippet>2705</a>        <span class="macro">assert!</span>(a.insert(<span class="number">1</span>));
-<a href=#2706 id=2706 data-nosnippet>2706</a>        <span class="macro">assert!</span>(a.insert(<span class="number">3</span>));
-<a href=#2707 id=2707 data-nosnippet>2707</a>        <span class="macro">assert!</span>(a.insert(<span class="number">5</span>));
-<a href=#2708 id=2708 data-nosnippet>2708</a>        <span class="macro">assert!</span>(a.insert(<span class="number">9</span>));
-<a href=#2709 id=2709 data-nosnippet>2709</a>        <span class="macro">assert!</span>(a.insert(<span class="number">11</span>));
-<a href=#2710 id=2710 data-nosnippet>2710</a>
-<a href=#2711 id=2711 data-nosnippet>2711</a>        <span class="macro">assert!</span>(b.insert(-<span class="number">2</span>));
-<a href=#2712 id=2712 data-nosnippet>2712</a>        <span class="macro">assert!</span>(b.insert(<span class="number">3</span>));
-<a href=#2713 id=2713 data-nosnippet>2713</a>        <span class="macro">assert!</span>(b.insert(<span class="number">9</span>));
-<a href=#2714 id=2714 data-nosnippet>2714</a>        <span class="macro">assert!</span>(b.insert(<span class="number">14</span>));
-<a href=#2715 id=2715 data-nosnippet>2715</a>        <span class="macro">assert!</span>(b.insert(<span class="number">22</span>));
-<a href=#2716 id=2716 data-nosnippet>2716</a>
-<a href=#2717 id=2717 data-nosnippet>2717</a>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<a href=#2718 id=2718 data-nosnippet>2718</a>        <span class="kw">let </span>expected = [-<span class="number">2</span>, <span class="number">1</span>, <span class="number">5</span>, <span class="number">11</span>, <span class="number">14</span>, <span class="number">22</span>];
-<a href=#2719 id=2719 data-nosnippet>2719</a>        <span class="kw">for </span>x <span class="kw">in </span>a.symmetric_difference(<span class="kw-2">&amp;</span>b) {
-<a href=#2720 id=2720 data-nosnippet>2720</a>            <span class="macro">assert!</span>(expected.contains(x));
-<a href=#2721 id=2721 data-nosnippet>2721</a>            i += <span class="number">1</span>;
-<a href=#2722 id=2722 data-nosnippet>2722</a>        }
-<a href=#2723 id=2723 data-nosnippet>2723</a>        <span class="macro">assert_eq!</span>(i, expected.len());
-<a href=#2724 id=2724 data-nosnippet>2724</a>    }
-<a href=#2725 id=2725 data-nosnippet>2725</a>
-<a href=#2726 id=2726 data-nosnippet>2726</a>    <span class="attr">#[test]
-<a href=#2727 id=2727 data-nosnippet>2727</a>    </span><span class="kw">fn </span>test_sub_assign() {
-<a href=#2728 id=2728 data-nosnippet>2728</a>        <span class="kw">let </span><span class="kw-2">mut </span>a: HashSet&lt;<span class="kw">_</span>&gt; = <span class="macro">vec!</span>[<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>].into_iter().collect();
-<a href=#2729 id=2729 data-nosnippet>2729</a>        <span class="kw">let </span>b: HashSet&lt;<span class="kw">_</span>&gt; = <span class="macro">vec!</span>[<span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>].into_iter().collect();
-<a href=#2730 id=2730 data-nosnippet>2730</a>
-<a href=#2731 id=2731 data-nosnippet>2731</a>        a -= <span class="kw-2">&amp;</span>b;
-<a href=#2732 id=2732 data-nosnippet>2732</a>
-<a href=#2733 id=2733 data-nosnippet>2733</a>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<a href=#2734 id=2734 data-nosnippet>2734</a>        <span class="kw">let </span>expected = [<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>];
-<a href=#2735 id=2735 data-nosnippet>2735</a>        <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;</span>a {
-<a href=#2736 id=2736 data-nosnippet>2736</a>            <span class="macro">assert!</span>(expected.contains(x));
-<a href=#2737 id=2737 data-nosnippet>2737</a>            i += <span class="number">1</span>;
-<a href=#2738 id=2738 data-nosnippet>2738</a>        }
-<a href=#2739 id=2739 data-nosnippet>2739</a>        <span class="macro">assert_eq!</span>(i, expected.len());
-<a href=#2740 id=2740 data-nosnippet>2740</a>    }
-<a href=#2741 id=2741 data-nosnippet>2741</a>
-<a href=#2742 id=2742 data-nosnippet>2742</a>    <span class="attr">#[test]
-<a href=#2743 id=2743 data-nosnippet>2743</a>    </span><span class="kw">fn </span>test_union() {
-<a href=#2744 id=2744 data-nosnippet>2744</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = HashSet::new();
-<a href=#2745 id=2745 data-nosnippet>2745</a>        <span class="kw">let </span><span class="kw-2">mut </span>b = HashSet::new();
-<a href=#2746 id=2746 data-nosnippet>2746</a>
-<a href=#2747 id=2747 data-nosnippet>2747</a>        <span class="macro">assert!</span>(a.insert(<span class="number">1</span>));
-<a href=#2748 id=2748 data-nosnippet>2748</a>        <span class="macro">assert!</span>(a.insert(<span class="number">3</span>));
-<a href=#2749 id=2749 data-nosnippet>2749</a>        <span class="macro">assert!</span>(a.insert(<span class="number">5</span>));
-<a href=#2750 id=2750 data-nosnippet>2750</a>        <span class="macro">assert!</span>(a.insert(<span class="number">9</span>));
-<a href=#2751 id=2751 data-nosnippet>2751</a>        <span class="macro">assert!</span>(a.insert(<span class="number">11</span>));
-<a href=#2752 id=2752 data-nosnippet>2752</a>        <span class="macro">assert!</span>(a.insert(<span class="number">16</span>));
-<a href=#2753 id=2753 data-nosnippet>2753</a>        <span class="macro">assert!</span>(a.insert(<span class="number">19</span>));
-<a href=#2754 id=2754 data-nosnippet>2754</a>        <span class="macro">assert!</span>(a.insert(<span class="number">24</span>));
-<a href=#2755 id=2755 data-nosnippet>2755</a>
-<a href=#2756 id=2756 data-nosnippet>2756</a>        <span class="macro">assert!</span>(b.insert(-<span class="number">2</span>));
-<a href=#2757 id=2757 data-nosnippet>2757</a>        <span class="macro">assert!</span>(b.insert(<span class="number">1</span>));
-<a href=#2758 id=2758 data-nosnippet>2758</a>        <span class="macro">assert!</span>(b.insert(<span class="number">5</span>));
-<a href=#2759 id=2759 data-nosnippet>2759</a>        <span class="macro">assert!</span>(b.insert(<span class="number">9</span>));
-<a href=#2760 id=2760 data-nosnippet>2760</a>        <span class="macro">assert!</span>(b.insert(<span class="number">13</span>));
-<a href=#2761 id=2761 data-nosnippet>2761</a>        <span class="macro">assert!</span>(b.insert(<span class="number">19</span>));
+<a href=#2700 id=2700 data-nosnippet>2700</a>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<a href=#2701 id=2701 data-nosnippet>2701</a>        <span class="kw">let </span>expected = [<span class="number">3</span>, <span class="number">5</span>, <span class="number">11</span>, <span class="number">77</span>];
+<a href=#2702 id=2702 data-nosnippet>2702</a>        <span class="kw">for </span>x <span class="kw">in </span>a.intersection(<span class="kw-2">&amp;</span>b) {
+<a href=#2703 id=2703 data-nosnippet>2703</a>            <span class="macro">assert!</span>(expected.contains(x));
+<a href=#2704 id=2704 data-nosnippet>2704</a>            i += <span class="number">1</span>;
+<a href=#2705 id=2705 data-nosnippet>2705</a>        }
+<a href=#2706 id=2706 data-nosnippet>2706</a>        <span class="macro">assert_eq!</span>(i, expected.len());
+<a href=#2707 id=2707 data-nosnippet>2707</a>    }
+<a href=#2708 id=2708 data-nosnippet>2708</a>
+<a href=#2709 id=2709 data-nosnippet>2709</a>    <span class="attr">#[test]
+<a href=#2710 id=2710 data-nosnippet>2710</a>    </span><span class="kw">fn </span>test_difference() {
+<a href=#2711 id=2711 data-nosnippet>2711</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = HashSet::new();
+<a href=#2712 id=2712 data-nosnippet>2712</a>        <span class="kw">let </span><span class="kw-2">mut </span>b = HashSet::new();
+<a href=#2713 id=2713 data-nosnippet>2713</a>
+<a href=#2714 id=2714 data-nosnippet>2714</a>        <span class="macro">assert!</span>(a.insert(<span class="number">1</span>));
+<a href=#2715 id=2715 data-nosnippet>2715</a>        <span class="macro">assert!</span>(a.insert(<span class="number">3</span>));
+<a href=#2716 id=2716 data-nosnippet>2716</a>        <span class="macro">assert!</span>(a.insert(<span class="number">5</span>));
+<a href=#2717 id=2717 data-nosnippet>2717</a>        <span class="macro">assert!</span>(a.insert(<span class="number">9</span>));
+<a href=#2718 id=2718 data-nosnippet>2718</a>        <span class="macro">assert!</span>(a.insert(<span class="number">11</span>));
+<a href=#2719 id=2719 data-nosnippet>2719</a>
+<a href=#2720 id=2720 data-nosnippet>2720</a>        <span class="macro">assert!</span>(b.insert(<span class="number">3</span>));
+<a href=#2721 id=2721 data-nosnippet>2721</a>        <span class="macro">assert!</span>(b.insert(<span class="number">9</span>));
+<a href=#2722 id=2722 data-nosnippet>2722</a>
+<a href=#2723 id=2723 data-nosnippet>2723</a>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<a href=#2724 id=2724 data-nosnippet>2724</a>        <span class="kw">let </span>expected = [<span class="number">1</span>, <span class="number">5</span>, <span class="number">11</span>];
+<a href=#2725 id=2725 data-nosnippet>2725</a>        <span class="kw">for </span>x <span class="kw">in </span>a.difference(<span class="kw-2">&amp;</span>b) {
+<a href=#2726 id=2726 data-nosnippet>2726</a>            <span class="macro">assert!</span>(expected.contains(x));
+<a href=#2727 id=2727 data-nosnippet>2727</a>            i += <span class="number">1</span>;
+<a href=#2728 id=2728 data-nosnippet>2728</a>        }
+<a href=#2729 id=2729 data-nosnippet>2729</a>        <span class="macro">assert_eq!</span>(i, expected.len());
+<a href=#2730 id=2730 data-nosnippet>2730</a>    }
+<a href=#2731 id=2731 data-nosnippet>2731</a>
+<a href=#2732 id=2732 data-nosnippet>2732</a>    <span class="attr">#[test]
+<a href=#2733 id=2733 data-nosnippet>2733</a>    </span><span class="kw">fn </span>test_symmetric_difference() {
+<a href=#2734 id=2734 data-nosnippet>2734</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = HashSet::new();
+<a href=#2735 id=2735 data-nosnippet>2735</a>        <span class="kw">let </span><span class="kw-2">mut </span>b = HashSet::new();
+<a href=#2736 id=2736 data-nosnippet>2736</a>
+<a href=#2737 id=2737 data-nosnippet>2737</a>        <span class="macro">assert!</span>(a.insert(<span class="number">1</span>));
+<a href=#2738 id=2738 data-nosnippet>2738</a>        <span class="macro">assert!</span>(a.insert(<span class="number">3</span>));
+<a href=#2739 id=2739 data-nosnippet>2739</a>        <span class="macro">assert!</span>(a.insert(<span class="number">5</span>));
+<a href=#2740 id=2740 data-nosnippet>2740</a>        <span class="macro">assert!</span>(a.insert(<span class="number">9</span>));
+<a href=#2741 id=2741 data-nosnippet>2741</a>        <span class="macro">assert!</span>(a.insert(<span class="number">11</span>));
+<a href=#2742 id=2742 data-nosnippet>2742</a>
+<a href=#2743 id=2743 data-nosnippet>2743</a>        <span class="macro">assert!</span>(b.insert(-<span class="number">2</span>));
+<a href=#2744 id=2744 data-nosnippet>2744</a>        <span class="macro">assert!</span>(b.insert(<span class="number">3</span>));
+<a href=#2745 id=2745 data-nosnippet>2745</a>        <span class="macro">assert!</span>(b.insert(<span class="number">9</span>));
+<a href=#2746 id=2746 data-nosnippet>2746</a>        <span class="macro">assert!</span>(b.insert(<span class="number">14</span>));
+<a href=#2747 id=2747 data-nosnippet>2747</a>        <span class="macro">assert!</span>(b.insert(<span class="number">22</span>));
+<a href=#2748 id=2748 data-nosnippet>2748</a>
+<a href=#2749 id=2749 data-nosnippet>2749</a>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<a href=#2750 id=2750 data-nosnippet>2750</a>        <span class="kw">let </span>expected = [-<span class="number">2</span>, <span class="number">1</span>, <span class="number">5</span>, <span class="number">11</span>, <span class="number">14</span>, <span class="number">22</span>];
+<a href=#2751 id=2751 data-nosnippet>2751</a>        <span class="kw">for </span>x <span class="kw">in </span>a.symmetric_difference(<span class="kw-2">&amp;</span>b) {
+<a href=#2752 id=2752 data-nosnippet>2752</a>            <span class="macro">assert!</span>(expected.contains(x));
+<a href=#2753 id=2753 data-nosnippet>2753</a>            i += <span class="number">1</span>;
+<a href=#2754 id=2754 data-nosnippet>2754</a>        }
+<a href=#2755 id=2755 data-nosnippet>2755</a>        <span class="macro">assert_eq!</span>(i, expected.len());
+<a href=#2756 id=2756 data-nosnippet>2756</a>    }
+<a href=#2757 id=2757 data-nosnippet>2757</a>
+<a href=#2758 id=2758 data-nosnippet>2758</a>    <span class="attr">#[test]
+<a href=#2759 id=2759 data-nosnippet>2759</a>    </span><span class="kw">fn </span>test_sub_assign() {
+<a href=#2760 id=2760 data-nosnippet>2760</a>        <span class="kw">let </span><span class="kw-2">mut </span>a: HashSet&lt;<span class="kw">_</span>&gt; = <span class="macro">vec!</span>[<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>].into_iter().collect();
+<a href=#2761 id=2761 data-nosnippet>2761</a>        <span class="kw">let </span>b: HashSet&lt;<span class="kw">_</span>&gt; = <span class="macro">vec!</span>[<span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>].into_iter().collect();
 <a href=#2762 id=2762 data-nosnippet>2762</a>
-<a href=#2763 id=2763 data-nosnippet>2763</a>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<a href=#2764 id=2764 data-nosnippet>2764</a>        <span class="kw">let </span>expected = [-<span class="number">2</span>, <span class="number">1</span>, <span class="number">3</span>, <span class="number">5</span>, <span class="number">9</span>, <span class="number">11</span>, <span class="number">13</span>, <span class="number">16</span>, <span class="number">19</span>, <span class="number">24</span>];
-<a href=#2765 id=2765 data-nosnippet>2765</a>        <span class="kw">for </span>x <span class="kw">in </span>a.union(<span class="kw-2">&amp;</span>b) {
-<a href=#2766 id=2766 data-nosnippet>2766</a>            <span class="macro">assert!</span>(expected.contains(x));
-<a href=#2767 id=2767 data-nosnippet>2767</a>            i += <span class="number">1</span>;
-<a href=#2768 id=2768 data-nosnippet>2768</a>        }
-<a href=#2769 id=2769 data-nosnippet>2769</a>        <span class="macro">assert_eq!</span>(i, expected.len());
-<a href=#2770 id=2770 data-nosnippet>2770</a>    }
-<a href=#2771 id=2771 data-nosnippet>2771</a>
-<a href=#2772 id=2772 data-nosnippet>2772</a>    <span class="attr">#[test]
-<a href=#2773 id=2773 data-nosnippet>2773</a>    </span><span class="kw">fn </span>test_from_map() {
-<a href=#2774 id=2774 data-nosnippet>2774</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = <span class="kw">crate</span>::HashMap::new();
-<a href=#2775 id=2775 data-nosnippet>2775</a>        a.insert(<span class="number">1</span>, ());
-<a href=#2776 id=2776 data-nosnippet>2776</a>        a.insert(<span class="number">2</span>, ());
-<a href=#2777 id=2777 data-nosnippet>2777</a>        a.insert(<span class="number">3</span>, ());
-<a href=#2778 id=2778 data-nosnippet>2778</a>        a.insert(<span class="number">4</span>, ());
-<a href=#2779 id=2779 data-nosnippet>2779</a>
-<a href=#2780 id=2780 data-nosnippet>2780</a>        <span class="kw">let </span>a: HashSet&lt;<span class="kw">_</span>&gt; = a.into();
-<a href=#2781 id=2781 data-nosnippet>2781</a>
-<a href=#2782 id=2782 data-nosnippet>2782</a>        <span class="macro">assert_eq!</span>(a.len(), <span class="number">4</span>);
-<a href=#2783 id=2783 data-nosnippet>2783</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">1</span>));
-<a href=#2784 id=2784 data-nosnippet>2784</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">2</span>));
-<a href=#2785 id=2785 data-nosnippet>2785</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">3</span>));
-<a href=#2786 id=2786 data-nosnippet>2786</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">4</span>));
-<a href=#2787 id=2787 data-nosnippet>2787</a>    }
-<a href=#2788 id=2788 data-nosnippet>2788</a>
-<a href=#2789 id=2789 data-nosnippet>2789</a>    <span class="attr">#[test]
-<a href=#2790 id=2790 data-nosnippet>2790</a>    </span><span class="kw">fn </span>test_from_iter() {
-<a href=#2791 id=2791 data-nosnippet>2791</a>        <span class="kw">let </span>xs = [<span class="number">1</span>, <span class="number">2</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">8</span>, <span class="number">9</span>];
-<a href=#2792 id=2792 data-nosnippet>2792</a>
-<a href=#2793 id=2793 data-nosnippet>2793</a>        <span class="kw">let </span>set: HashSet&lt;<span class="kw">_</span>&gt; = xs.iter().copied().collect();
+<a href=#2763 id=2763 data-nosnippet>2763</a>        a -= <span class="kw-2">&amp;</span>b;
+<a href=#2764 id=2764 data-nosnippet>2764</a>
+<a href=#2765 id=2765 data-nosnippet>2765</a>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<a href=#2766 id=2766 data-nosnippet>2766</a>        <span class="kw">let </span>expected = [<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>];
+<a href=#2767 id=2767 data-nosnippet>2767</a>        <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;</span>a {
+<a href=#2768 id=2768 data-nosnippet>2768</a>            <span class="macro">assert!</span>(expected.contains(x));
+<a href=#2769 id=2769 data-nosnippet>2769</a>            i += <span class="number">1</span>;
+<a href=#2770 id=2770 data-nosnippet>2770</a>        }
+<a href=#2771 id=2771 data-nosnippet>2771</a>        <span class="macro">assert_eq!</span>(i, expected.len());
+<a href=#2772 id=2772 data-nosnippet>2772</a>    }
+<a href=#2773 id=2773 data-nosnippet>2773</a>
+<a href=#2774 id=2774 data-nosnippet>2774</a>    <span class="attr">#[test]
+<a href=#2775 id=2775 data-nosnippet>2775</a>    </span><span class="kw">fn </span>test_union() {
+<a href=#2776 id=2776 data-nosnippet>2776</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = HashSet::new();
+<a href=#2777 id=2777 data-nosnippet>2777</a>        <span class="kw">let </span><span class="kw-2">mut </span>b = HashSet::new();
+<a href=#2778 id=2778 data-nosnippet>2778</a>
+<a href=#2779 id=2779 data-nosnippet>2779</a>        <span class="macro">assert!</span>(a.insert(<span class="number">1</span>));
+<a href=#2780 id=2780 data-nosnippet>2780</a>        <span class="macro">assert!</span>(a.insert(<span class="number">3</span>));
+<a href=#2781 id=2781 data-nosnippet>2781</a>        <span class="macro">assert!</span>(a.insert(<span class="number">5</span>));
+<a href=#2782 id=2782 data-nosnippet>2782</a>        <span class="macro">assert!</span>(a.insert(<span class="number">9</span>));
+<a href=#2783 id=2783 data-nosnippet>2783</a>        <span class="macro">assert!</span>(a.insert(<span class="number">11</span>));
+<a href=#2784 id=2784 data-nosnippet>2784</a>        <span class="macro">assert!</span>(a.insert(<span class="number">16</span>));
+<a href=#2785 id=2785 data-nosnippet>2785</a>        <span class="macro">assert!</span>(a.insert(<span class="number">19</span>));
+<a href=#2786 id=2786 data-nosnippet>2786</a>        <span class="macro">assert!</span>(a.insert(<span class="number">24</span>));
+<a href=#2787 id=2787 data-nosnippet>2787</a>
+<a href=#2788 id=2788 data-nosnippet>2788</a>        <span class="macro">assert!</span>(b.insert(-<span class="number">2</span>));
+<a href=#2789 id=2789 data-nosnippet>2789</a>        <span class="macro">assert!</span>(b.insert(<span class="number">1</span>));
+<a href=#2790 id=2790 data-nosnippet>2790</a>        <span class="macro">assert!</span>(b.insert(<span class="number">5</span>));
+<a href=#2791 id=2791 data-nosnippet>2791</a>        <span class="macro">assert!</span>(b.insert(<span class="number">9</span>));
+<a href=#2792 id=2792 data-nosnippet>2792</a>        <span class="macro">assert!</span>(b.insert(<span class="number">13</span>));
+<a href=#2793 id=2793 data-nosnippet>2793</a>        <span class="macro">assert!</span>(b.insert(<span class="number">19</span>));
 <a href=#2794 id=2794 data-nosnippet>2794</a>
-<a href=#2795 id=2795 data-nosnippet>2795</a>        <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;</span>xs {
-<a href=#2796 id=2796 data-nosnippet>2796</a>            <span class="macro">assert!</span>(set.contains(x));
-<a href=#2797 id=2797 data-nosnippet>2797</a>        }
-<a href=#2798 id=2798 data-nosnippet>2798</a>
-<a href=#2799 id=2799 data-nosnippet>2799</a>        <span class="macro">assert_eq!</span>(set.iter().len(), xs.len() - <span class="number">1</span>);
-<a href=#2800 id=2800 data-nosnippet>2800</a>    }
-<a href=#2801 id=2801 data-nosnippet>2801</a>
-<a href=#2802 id=2802 data-nosnippet>2802</a>    <span class="attr">#[test]
-<a href=#2803 id=2803 data-nosnippet>2803</a>    </span><span class="kw">fn </span>test_move_iter() {
-<a href=#2804 id=2804 data-nosnippet>2804</a>        <span class="kw">let </span>hs = {
-<a href=#2805 id=2805 data-nosnippet>2805</a>            <span class="kw">let </span><span class="kw-2">mut </span>hs = HashSet::new();
-<a href=#2806 id=2806 data-nosnippet>2806</a>
-<a href=#2807 id=2807 data-nosnippet>2807</a>            hs.insert(<span class="string">'a'</span>);
-<a href=#2808 id=2808 data-nosnippet>2808</a>            hs.insert(<span class="string">'b'</span>);
-<a href=#2809 id=2809 data-nosnippet>2809</a>
-<a href=#2810 id=2810 data-nosnippet>2810</a>            hs
-<a href=#2811 id=2811 data-nosnippet>2811</a>        };
-<a href=#2812 id=2812 data-nosnippet>2812</a>
-<a href=#2813 id=2813 data-nosnippet>2813</a>        <span class="kw">let </span>v = hs.into_iter().collect::&lt;Vec&lt;char&gt;&gt;();
-<a href=#2814 id=2814 data-nosnippet>2814</a>        <span class="macro">assert!</span>(v == [<span class="string">'a'</span>, <span class="string">'b'</span>] || v == [<span class="string">'b'</span>, <span class="string">'a'</span>]);
-<a href=#2815 id=2815 data-nosnippet>2815</a>    }
-<a href=#2816 id=2816 data-nosnippet>2816</a>
-<a href=#2817 id=2817 data-nosnippet>2817</a>    <span class="attr">#[test]
-<a href=#2818 id=2818 data-nosnippet>2818</a>    </span><span class="kw">fn </span>test_eq() {
-<a href=#2819 id=2819 data-nosnippet>2819</a>        <span class="comment">// These constants once happened to expose a bug in insert().
-<a href=#2820 id=2820 data-nosnippet>2820</a>        // I'm keeping them around to prevent a regression.
-<a href=#2821 id=2821 data-nosnippet>2821</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>s1 = HashSet::new();
-<a href=#2822 id=2822 data-nosnippet>2822</a>
-<a href=#2823 id=2823 data-nosnippet>2823</a>        s1.insert(<span class="number">1</span>);
-<a href=#2824 id=2824 data-nosnippet>2824</a>        s1.insert(<span class="number">2</span>);
-<a href=#2825 id=2825 data-nosnippet>2825</a>        s1.insert(<span class="number">3</span>);
+<a href=#2795 id=2795 data-nosnippet>2795</a>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<a href=#2796 id=2796 data-nosnippet>2796</a>        <span class="kw">let </span>expected = [-<span class="number">2</span>, <span class="number">1</span>, <span class="number">3</span>, <span class="number">5</span>, <span class="number">9</span>, <span class="number">11</span>, <span class="number">13</span>, <span class="number">16</span>, <span class="number">19</span>, <span class="number">24</span>];
+<a href=#2797 id=2797 data-nosnippet>2797</a>        <span class="kw">for </span>x <span class="kw">in </span>a.union(<span class="kw-2">&amp;</span>b) {
+<a href=#2798 id=2798 data-nosnippet>2798</a>            <span class="macro">assert!</span>(expected.contains(x));
+<a href=#2799 id=2799 data-nosnippet>2799</a>            i += <span class="number">1</span>;
+<a href=#2800 id=2800 data-nosnippet>2800</a>        }
+<a href=#2801 id=2801 data-nosnippet>2801</a>        <span class="macro">assert_eq!</span>(i, expected.len());
+<a href=#2802 id=2802 data-nosnippet>2802</a>    }
+<a href=#2803 id=2803 data-nosnippet>2803</a>
+<a href=#2804 id=2804 data-nosnippet>2804</a>    <span class="attr">#[test]
+<a href=#2805 id=2805 data-nosnippet>2805</a>    </span><span class="kw">fn </span>test_from_map() {
+<a href=#2806 id=2806 data-nosnippet>2806</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = <span class="kw">crate</span>::HashMap::new();
+<a href=#2807 id=2807 data-nosnippet>2807</a>        a.insert(<span class="number">1</span>, ());
+<a href=#2808 id=2808 data-nosnippet>2808</a>        a.insert(<span class="number">2</span>, ());
+<a href=#2809 id=2809 data-nosnippet>2809</a>        a.insert(<span class="number">3</span>, ());
+<a href=#2810 id=2810 data-nosnippet>2810</a>        a.insert(<span class="number">4</span>, ());
+<a href=#2811 id=2811 data-nosnippet>2811</a>
+<a href=#2812 id=2812 data-nosnippet>2812</a>        <span class="kw">let </span>a: HashSet&lt;<span class="kw">_</span>&gt; = a.into();
+<a href=#2813 id=2813 data-nosnippet>2813</a>
+<a href=#2814 id=2814 data-nosnippet>2814</a>        <span class="macro">assert_eq!</span>(a.len(), <span class="number">4</span>);
+<a href=#2815 id=2815 data-nosnippet>2815</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">1</span>));
+<a href=#2816 id=2816 data-nosnippet>2816</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">2</span>));
+<a href=#2817 id=2817 data-nosnippet>2817</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">3</span>));
+<a href=#2818 id=2818 data-nosnippet>2818</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">4</span>));
+<a href=#2819 id=2819 data-nosnippet>2819</a>    }
+<a href=#2820 id=2820 data-nosnippet>2820</a>
+<a href=#2821 id=2821 data-nosnippet>2821</a>    <span class="attr">#[test]
+<a href=#2822 id=2822 data-nosnippet>2822</a>    </span><span class="kw">fn </span>test_from_iter() {
+<a href=#2823 id=2823 data-nosnippet>2823</a>        <span class="kw">let </span>xs = [<span class="number">1</span>, <span class="number">2</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>, <span class="number">7</span>, <span class="number">8</span>, <span class="number">9</span>];
+<a href=#2824 id=2824 data-nosnippet>2824</a>
+<a href=#2825 id=2825 data-nosnippet>2825</a>        <span class="kw">let </span>set: HashSet&lt;<span class="kw">_</span>&gt; = xs.iter().copied().collect();
 <a href=#2826 id=2826 data-nosnippet>2826</a>
-<a href=#2827 id=2827 data-nosnippet>2827</a>        <span class="kw">let </span><span class="kw-2">mut </span>s2 = HashSet::new();
-<a href=#2828 id=2828 data-nosnippet>2828</a>
-<a href=#2829 id=2829 data-nosnippet>2829</a>        s2.insert(<span class="number">1</span>);
-<a href=#2830 id=2830 data-nosnippet>2830</a>        s2.insert(<span class="number">2</span>);
-<a href=#2831 id=2831 data-nosnippet>2831</a>
-<a href=#2832 id=2832 data-nosnippet>2832</a>        <span class="macro">assert!</span>(s1 != s2);
+<a href=#2827 id=2827 data-nosnippet>2827</a>        <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;</span>xs {
+<a href=#2828 id=2828 data-nosnippet>2828</a>            <span class="macro">assert!</span>(set.contains(x));
+<a href=#2829 id=2829 data-nosnippet>2829</a>        }
+<a href=#2830 id=2830 data-nosnippet>2830</a>
+<a href=#2831 id=2831 data-nosnippet>2831</a>        <span class="macro">assert_eq!</span>(set.iter().len(), xs.len() - <span class="number">1</span>);
+<a href=#2832 id=2832 data-nosnippet>2832</a>    }
 <a href=#2833 id=2833 data-nosnippet>2833</a>
-<a href=#2834 id=2834 data-nosnippet>2834</a>        s2.insert(<span class="number">3</span>);
-<a href=#2835 id=2835 data-nosnippet>2835</a>
-<a href=#2836 id=2836 data-nosnippet>2836</a>        <span class="macro">assert_eq!</span>(s1, s2);
-<a href=#2837 id=2837 data-nosnippet>2837</a>    }
+<a href=#2834 id=2834 data-nosnippet>2834</a>    <span class="attr">#[test]
+<a href=#2835 id=2835 data-nosnippet>2835</a>    </span><span class="kw">fn </span>test_move_iter() {
+<a href=#2836 id=2836 data-nosnippet>2836</a>        <span class="kw">let </span>hs = {
+<a href=#2837 id=2837 data-nosnippet>2837</a>            <span class="kw">let </span><span class="kw-2">mut </span>hs = HashSet::new();
 <a href=#2838 id=2838 data-nosnippet>2838</a>
-<a href=#2839 id=2839 data-nosnippet>2839</a>    <span class="attr">#[test]
-<a href=#2840 id=2840 data-nosnippet>2840</a>    </span><span class="kw">fn </span>test_show() {
-<a href=#2841 id=2841 data-nosnippet>2841</a>        <span class="kw">let </span><span class="kw-2">mut </span>set = HashSet::new();
-<a href=#2842 id=2842 data-nosnippet>2842</a>        <span class="kw">let </span>empty = HashSet::&lt;i32&gt;::new();
-<a href=#2843 id=2843 data-nosnippet>2843</a>
-<a href=#2844 id=2844 data-nosnippet>2844</a>        set.insert(<span class="number">1</span>);
-<a href=#2845 id=2845 data-nosnippet>2845</a>        set.insert(<span class="number">2</span>);
-<a href=#2846 id=2846 data-nosnippet>2846</a>
-<a href=#2847 id=2847 data-nosnippet>2847</a>        <span class="kw">let </span>set_str = <span class="macro">format!</span>(<span class="string">"{set:?}"</span>);
+<a href=#2839 id=2839 data-nosnippet>2839</a>            hs.insert(<span class="string">'a'</span>);
+<a href=#2840 id=2840 data-nosnippet>2840</a>            hs.insert(<span class="string">'b'</span>);
+<a href=#2841 id=2841 data-nosnippet>2841</a>
+<a href=#2842 id=2842 data-nosnippet>2842</a>            hs
+<a href=#2843 id=2843 data-nosnippet>2843</a>        };
+<a href=#2844 id=2844 data-nosnippet>2844</a>
+<a href=#2845 id=2845 data-nosnippet>2845</a>        <span class="kw">let </span>v = hs.into_iter().collect::&lt;Vec&lt;char&gt;&gt;();
+<a href=#2846 id=2846 data-nosnippet>2846</a>        <span class="macro">assert!</span>(v == [<span class="string">'a'</span>, <span class="string">'b'</span>] || v == [<span class="string">'b'</span>, <span class="string">'a'</span>]);
+<a href=#2847 id=2847 data-nosnippet>2847</a>    }
 <a href=#2848 id=2848 data-nosnippet>2848</a>
-<a href=#2849 id=2849 data-nosnippet>2849</a>        <span class="macro">assert!</span>(set_str == <span class="string">"{1, 2}" </span>|| set_str == <span class="string">"{2, 1}"</span>);
-<a href=#2850 id=2850 data-nosnippet>2850</a>        <span class="macro">assert_eq!</span>(<span class="macro">format!</span>(<span class="string">"{empty:?}"</span>), <span class="string">"{}"</span>);
-<a href=#2851 id=2851 data-nosnippet>2851</a>    }
-<a href=#2852 id=2852 data-nosnippet>2852</a>
-<a href=#2853 id=2853 data-nosnippet>2853</a>    <span class="attr">#[test]
-<a href=#2854 id=2854 data-nosnippet>2854</a>    </span><span class="kw">fn </span>test_trivial_drain() {
-<a href=#2855 id=2855 data-nosnippet>2855</a>        <span class="kw">let </span><span class="kw-2">mut </span>s = HashSet::&lt;i32&gt;::new();
-<a href=#2856 id=2856 data-nosnippet>2856</a>        <span class="kw">for _ in </span>s.drain() {}
-<a href=#2857 id=2857 data-nosnippet>2857</a>        <span class="macro">assert!</span>(s.is_empty());
-<a href=#2858 id=2858 data-nosnippet>2858</a>        drop(s);
-<a href=#2859 id=2859 data-nosnippet>2859</a>
-<a href=#2860 id=2860 data-nosnippet>2860</a>        <span class="kw">let </span><span class="kw-2">mut </span>s = HashSet::&lt;i32&gt;::new();
-<a href=#2861 id=2861 data-nosnippet>2861</a>        drop(s.drain());
-<a href=#2862 id=2862 data-nosnippet>2862</a>        <span class="macro">assert!</span>(s.is_empty());
-<a href=#2863 id=2863 data-nosnippet>2863</a>    }
-<a href=#2864 id=2864 data-nosnippet>2864</a>
-<a href=#2865 id=2865 data-nosnippet>2865</a>    <span class="attr">#[test]
-<a href=#2866 id=2866 data-nosnippet>2866</a>    </span><span class="kw">fn </span>test_drain() {
-<a href=#2867 id=2867 data-nosnippet>2867</a>        <span class="kw">let </span><span class="kw-2">mut </span>s: HashSet&lt;<span class="kw">_</span>&gt; = (<span class="number">1</span>..<span class="number">100</span>).collect();
-<a href=#2868 id=2868 data-nosnippet>2868</a>
-<a href=#2869 id=2869 data-nosnippet>2869</a>        <span class="comment">// try this a bunch of times to make sure we don't screw up internal state.
-<a href=#2870 id=2870 data-nosnippet>2870</a>        </span><span class="kw">for _ in </span><span class="number">0</span>..<span class="number">20 </span>{
-<a href=#2871 id=2871 data-nosnippet>2871</a>            <span class="macro">assert_eq!</span>(s.len(), <span class="number">99</span>);
-<a href=#2872 id=2872 data-nosnippet>2872</a>
-<a href=#2873 id=2873 data-nosnippet>2873</a>            {
-<a href=#2874 id=2874 data-nosnippet>2874</a>                <span class="kw">let </span><span class="kw-2">mut </span>last_i = <span class="number">0</span>;
-<a href=#2875 id=2875 data-nosnippet>2875</a>                <span class="kw">let </span><span class="kw-2">mut </span>d = s.drain();
-<a href=#2876 id=2876 data-nosnippet>2876</a>                <span class="kw">for </span>(i, x) <span class="kw">in </span>d.by_ref().take(<span class="number">50</span>).enumerate() {
-<a href=#2877 id=2877 data-nosnippet>2877</a>                    last_i = i;
-<a href=#2878 id=2878 data-nosnippet>2878</a>                    <span class="macro">assert!</span>(x != <span class="number">0</span>);
-<a href=#2879 id=2879 data-nosnippet>2879</a>                }
-<a href=#2880 id=2880 data-nosnippet>2880</a>                <span class="macro">assert_eq!</span>(last_i, <span class="number">49</span>);
-<a href=#2881 id=2881 data-nosnippet>2881</a>            }
-<a href=#2882 id=2882 data-nosnippet>2882</a>
-<a href=#2883 id=2883 data-nosnippet>2883</a>            <span class="kw">if </span>!s.is_empty() {
-<a href=#2884 id=2884 data-nosnippet>2884</a>                <span class="macro">panic!</span>(<span class="string">"s should be empty!"</span>);
-<a href=#2885 id=2885 data-nosnippet>2885</a>            }
-<a href=#2886 id=2886 data-nosnippet>2886</a>
-<a href=#2887 id=2887 data-nosnippet>2887</a>            <span class="comment">// reset to try again.
-<a href=#2888 id=2888 data-nosnippet>2888</a>            </span>s.extend(<span class="number">1</span>..<span class="number">100</span>);
-<a href=#2889 id=2889 data-nosnippet>2889</a>        }
-<a href=#2890 id=2890 data-nosnippet>2890</a>    }
+<a href=#2849 id=2849 data-nosnippet>2849</a>    <span class="attr">#[test]
+<a href=#2850 id=2850 data-nosnippet>2850</a>    </span><span class="kw">fn </span>test_eq() {
+<a href=#2851 id=2851 data-nosnippet>2851</a>        <span class="comment">// These constants once happened to expose a bug in insert().
+<a href=#2852 id=2852 data-nosnippet>2852</a>        // I'm keeping them around to prevent a regression.
+<a href=#2853 id=2853 data-nosnippet>2853</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>s1 = HashSet::new();
+<a href=#2854 id=2854 data-nosnippet>2854</a>
+<a href=#2855 id=2855 data-nosnippet>2855</a>        s1.insert(<span class="number">1</span>);
+<a href=#2856 id=2856 data-nosnippet>2856</a>        s1.insert(<span class="number">2</span>);
+<a href=#2857 id=2857 data-nosnippet>2857</a>        s1.insert(<span class="number">3</span>);
+<a href=#2858 id=2858 data-nosnippet>2858</a>
+<a href=#2859 id=2859 data-nosnippet>2859</a>        <span class="kw">let </span><span class="kw-2">mut </span>s2 = HashSet::new();
+<a href=#2860 id=2860 data-nosnippet>2860</a>
+<a href=#2861 id=2861 data-nosnippet>2861</a>        s2.insert(<span class="number">1</span>);
+<a href=#2862 id=2862 data-nosnippet>2862</a>        s2.insert(<span class="number">2</span>);
+<a href=#2863 id=2863 data-nosnippet>2863</a>
+<a href=#2864 id=2864 data-nosnippet>2864</a>        <span class="macro">assert_ne!</span>(s1, s2);
+<a href=#2865 id=2865 data-nosnippet>2865</a>
+<a href=#2866 id=2866 data-nosnippet>2866</a>        s2.insert(<span class="number">3</span>);
+<a href=#2867 id=2867 data-nosnippet>2867</a>
+<a href=#2868 id=2868 data-nosnippet>2868</a>        <span class="macro">assert_eq!</span>(s1, s2);
+<a href=#2869 id=2869 data-nosnippet>2869</a>    }
+<a href=#2870 id=2870 data-nosnippet>2870</a>
+<a href=#2871 id=2871 data-nosnippet>2871</a>    <span class="attr">#[test]
+<a href=#2872 id=2872 data-nosnippet>2872</a>    </span><span class="kw">fn </span>test_show() {
+<a href=#2873 id=2873 data-nosnippet>2873</a>        <span class="kw">let </span><span class="kw-2">mut </span>set = HashSet::new();
+<a href=#2874 id=2874 data-nosnippet>2874</a>        <span class="kw">let </span>empty = HashSet::&lt;i32&gt;::new();
+<a href=#2875 id=2875 data-nosnippet>2875</a>
+<a href=#2876 id=2876 data-nosnippet>2876</a>        set.insert(<span class="number">1</span>);
+<a href=#2877 id=2877 data-nosnippet>2877</a>        set.insert(<span class="number">2</span>);
+<a href=#2878 id=2878 data-nosnippet>2878</a>
+<a href=#2879 id=2879 data-nosnippet>2879</a>        <span class="kw">let </span>set_str = <span class="macro">format!</span>(<span class="string">"{set:?}"</span>);
+<a href=#2880 id=2880 data-nosnippet>2880</a>
+<a href=#2881 id=2881 data-nosnippet>2881</a>        <span class="macro">assert!</span>(set_str == <span class="string">"{1, 2}" </span>|| set_str == <span class="string">"{2, 1}"</span>);
+<a href=#2882 id=2882 data-nosnippet>2882</a>        <span class="macro">assert_eq!</span>(<span class="macro">format!</span>(<span class="string">"{empty:?}"</span>), <span class="string">"{}"</span>);
+<a href=#2883 id=2883 data-nosnippet>2883</a>    }
+<a href=#2884 id=2884 data-nosnippet>2884</a>
+<a href=#2885 id=2885 data-nosnippet>2885</a>    <span class="attr">#[test]
+<a href=#2886 id=2886 data-nosnippet>2886</a>    </span><span class="kw">fn </span>test_trivial_drain() {
+<a href=#2887 id=2887 data-nosnippet>2887</a>        <span class="kw">let </span><span class="kw-2">mut </span>s = HashSet::&lt;i32&gt;::new();
+<a href=#2888 id=2888 data-nosnippet>2888</a>        <span class="kw">for _ in </span>s.drain() {}
+<a href=#2889 id=2889 data-nosnippet>2889</a>        <span class="macro">assert!</span>(s.is_empty());
+<a href=#2890 id=2890 data-nosnippet>2890</a>        drop(s);
 <a href=#2891 id=2891 data-nosnippet>2891</a>
-<a href=#2892 id=2892 data-nosnippet>2892</a>    <span class="attr">#[test]
-<a href=#2893 id=2893 data-nosnippet>2893</a>    </span><span class="kw">fn </span>test_replace() {
-<a href=#2894 id=2894 data-nosnippet>2894</a>        <span class="kw">use </span>core::hash;
-<a href=#2895 id=2895 data-nosnippet>2895</a>
-<a href=#2896 id=2896 data-nosnippet>2896</a>        <span class="attr">#[derive(Debug)]
-<a href=#2897 id=2897 data-nosnippet>2897</a>        #[expect(dead_code)]
-<a href=#2898 id=2898 data-nosnippet>2898</a>        </span><span class="kw">struct </span>Foo(<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, i32);
-<a href=#2899 id=2899 data-nosnippet>2899</a>
-<a href=#2900 id=2900 data-nosnippet>2900</a>        <span class="kw">impl </span>PartialEq <span class="kw">for </span>Foo {
-<a href=#2901 id=2901 data-nosnippet>2901</a>            <span class="kw">fn </span>eq(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; bool {
-<a href=#2902 id=2902 data-nosnippet>2902</a>                <span class="self">self</span>.<span class="number">0 </span>== other.<span class="number">0
-<a href=#2903 id=2903 data-nosnippet>2903</a>            </span>}
-<a href=#2904 id=2904 data-nosnippet>2904</a>        }
-<a href=#2905 id=2905 data-nosnippet>2905</a>
-<a href=#2906 id=2906 data-nosnippet>2906</a>        <span class="kw">impl </span>Eq <span class="kw">for </span>Foo {}
-<a href=#2907 id=2907 data-nosnippet>2907</a>
-<a href=#2908 id=2908 data-nosnippet>2908</a>        <span class="kw">impl </span>hash::Hash <span class="kw">for </span>Foo {
-<a href=#2909 id=2909 data-nosnippet>2909</a>            <span class="kw">fn </span>hash&lt;H: hash::Hasher&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, h: <span class="kw-2">&amp;mut </span>H) {
-<a href=#2910 id=2910 data-nosnippet>2910</a>                <span class="self">self</span>.<span class="number">0</span>.hash(h);
-<a href=#2911 id=2911 data-nosnippet>2911</a>            }
-<a href=#2912 id=2912 data-nosnippet>2912</a>        }
-<a href=#2913 id=2913 data-nosnippet>2913</a>
-<a href=#2914 id=2914 data-nosnippet>2914</a>        <span class="kw">let </span><span class="kw-2">mut </span>s = HashSet::new();
-<a href=#2915 id=2915 data-nosnippet>2915</a>        <span class="macro">assert_eq!</span>(s.replace(Foo(<span class="string">"a"</span>, <span class="number">1</span>)), <span class="prelude-val">None</span>);
-<a href=#2916 id=2916 data-nosnippet>2916</a>        <span class="macro">assert_eq!</span>(s.len(), <span class="number">1</span>);
-<a href=#2917 id=2917 data-nosnippet>2917</a>        <span class="macro">assert_eq!</span>(s.replace(Foo(<span class="string">"a"</span>, <span class="number">2</span>)), <span class="prelude-val">Some</span>(Foo(<span class="string">"a"</span>, <span class="number">1</span>)));
-<a href=#2918 id=2918 data-nosnippet>2918</a>        <span class="macro">assert_eq!</span>(s.len(), <span class="number">1</span>);
-<a href=#2919 id=2919 data-nosnippet>2919</a>
-<a href=#2920 id=2920 data-nosnippet>2920</a>        <span class="kw">let </span><span class="kw-2">mut </span>it = s.iter();
-<a href=#2921 id=2921 data-nosnippet>2921</a>        <span class="macro">assert_eq!</span>(it.next(), <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>Foo(<span class="string">"a"</span>, <span class="number">2</span>)));
-<a href=#2922 id=2922 data-nosnippet>2922</a>        <span class="macro">assert_eq!</span>(it.next(), <span class="prelude-val">None</span>);
-<a href=#2923 id=2923 data-nosnippet>2923</a>    }
-<a href=#2924 id=2924 data-nosnippet>2924</a>
-<a href=#2925 id=2925 data-nosnippet>2925</a>    <span class="attr">#[test]
-<a href=#2926 id=2926 data-nosnippet>2926</a>    </span><span class="kw">fn </span>test_extend_ref() {
-<a href=#2927 id=2927 data-nosnippet>2927</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = HashSet::new();
-<a href=#2928 id=2928 data-nosnippet>2928</a>        a.insert(<span class="number">1</span>);
+<a href=#2892 id=2892 data-nosnippet>2892</a>        <span class="kw">let </span><span class="kw-2">mut </span>s = HashSet::&lt;i32&gt;::new();
+<a href=#2893 id=2893 data-nosnippet>2893</a>        drop(s.drain());
+<a href=#2894 id=2894 data-nosnippet>2894</a>        <span class="macro">assert!</span>(s.is_empty());
+<a href=#2895 id=2895 data-nosnippet>2895</a>    }
+<a href=#2896 id=2896 data-nosnippet>2896</a>
+<a href=#2897 id=2897 data-nosnippet>2897</a>    <span class="attr">#[test]
+<a href=#2898 id=2898 data-nosnippet>2898</a>    </span><span class="kw">fn </span>test_drain() {
+<a href=#2899 id=2899 data-nosnippet>2899</a>        <span class="kw">let </span><span class="kw-2">mut </span>s: HashSet&lt;<span class="kw">_</span>&gt; = (<span class="number">1</span>..<span class="number">100</span>).collect();
+<a href=#2900 id=2900 data-nosnippet>2900</a>
+<a href=#2901 id=2901 data-nosnippet>2901</a>        <span class="comment">// try this a bunch of times to make sure we don't screw up internal state.
+<a href=#2902 id=2902 data-nosnippet>2902</a>        </span><span class="kw">for _ in </span><span class="number">0</span>..<span class="number">20 </span>{
+<a href=#2903 id=2903 data-nosnippet>2903</a>            <span class="macro">assert_eq!</span>(s.len(), <span class="number">99</span>);
+<a href=#2904 id=2904 data-nosnippet>2904</a>
+<a href=#2905 id=2905 data-nosnippet>2905</a>            {
+<a href=#2906 id=2906 data-nosnippet>2906</a>                <span class="kw">let </span><span class="kw-2">mut </span>last_i = <span class="number">0</span>;
+<a href=#2907 id=2907 data-nosnippet>2907</a>                <span class="kw">let </span><span class="kw-2">mut </span>d = s.drain();
+<a href=#2908 id=2908 data-nosnippet>2908</a>                <span class="kw">for </span>(i, x) <span class="kw">in </span>d.by_ref().take(<span class="number">50</span>).enumerate() {
+<a href=#2909 id=2909 data-nosnippet>2909</a>                    last_i = i;
+<a href=#2910 id=2910 data-nosnippet>2910</a>                    <span class="macro">assert!</span>(x != <span class="number">0</span>);
+<a href=#2911 id=2911 data-nosnippet>2911</a>                }
+<a href=#2912 id=2912 data-nosnippet>2912</a>                <span class="macro">assert_eq!</span>(last_i, <span class="number">49</span>);
+<a href=#2913 id=2913 data-nosnippet>2913</a>            }
+<a href=#2914 id=2914 data-nosnippet>2914</a>
+<a href=#2915 id=2915 data-nosnippet>2915</a>            <span class="macro">assert!</span>(s.is_empty(), <span class="string">"s should be empty!"</span>);
+<a href=#2916 id=2916 data-nosnippet>2916</a>
+<a href=#2917 id=2917 data-nosnippet>2917</a>            <span class="comment">// reset to try again.
+<a href=#2918 id=2918 data-nosnippet>2918</a>            </span>s.extend(<span class="number">1</span>..<span class="number">100</span>);
+<a href=#2919 id=2919 data-nosnippet>2919</a>        }
+<a href=#2920 id=2920 data-nosnippet>2920</a>    }
+<a href=#2921 id=2921 data-nosnippet>2921</a>
+<a href=#2922 id=2922 data-nosnippet>2922</a>    <span class="attr">#[test]
+<a href=#2923 id=2923 data-nosnippet>2923</a>    </span><span class="kw">fn </span>test_replace() {
+<a href=#2924 id=2924 data-nosnippet>2924</a>        <span class="kw">use </span>core::hash;
+<a href=#2925 id=2925 data-nosnippet>2925</a>
+<a href=#2926 id=2926 data-nosnippet>2926</a>        <span class="attr">#[derive(Debug)]
+<a href=#2927 id=2927 data-nosnippet>2927</a>        #[expect(dead_code)]
+<a href=#2928 id=2928 data-nosnippet>2928</a>        </span><span class="kw">struct </span>Foo(<span class="kw-2">&amp;</span><span class="lifetime">'static </span>str, i32);
 <a href=#2929 id=2929 data-nosnippet>2929</a>
-<a href=#2930 id=2930 data-nosnippet>2930</a>        a.extend([<span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>]);
-<a href=#2931 id=2931 data-nosnippet>2931</a>
-<a href=#2932 id=2932 data-nosnippet>2932</a>        <span class="macro">assert_eq!</span>(a.len(), <span class="number">4</span>);
-<a href=#2933 id=2933 data-nosnippet>2933</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">1</span>));
-<a href=#2934 id=2934 data-nosnippet>2934</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">2</span>));
-<a href=#2935 id=2935 data-nosnippet>2935</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">3</span>));
-<a href=#2936 id=2936 data-nosnippet>2936</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">4</span>));
+<a href=#2930 id=2930 data-nosnippet>2930</a>        <span class="kw">impl </span>PartialEq <span class="kw">for </span>Foo {
+<a href=#2931 id=2931 data-nosnippet>2931</a>            <span class="kw">fn </span>eq(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; bool {
+<a href=#2932 id=2932 data-nosnippet>2932</a>                <span class="self">self</span>.<span class="number">0 </span>== other.<span class="number">0
+<a href=#2933 id=2933 data-nosnippet>2933</a>            </span>}
+<a href=#2934 id=2934 data-nosnippet>2934</a>        }
+<a href=#2935 id=2935 data-nosnippet>2935</a>
+<a href=#2936 id=2936 data-nosnippet>2936</a>        <span class="kw">impl </span>Eq <span class="kw">for </span>Foo {}
 <a href=#2937 id=2937 data-nosnippet>2937</a>
-<a href=#2938 id=2938 data-nosnippet>2938</a>        <span class="kw">let </span><span class="kw-2">mut </span>b = HashSet::new();
-<a href=#2939 id=2939 data-nosnippet>2939</a>        b.insert(<span class="number">5</span>);
-<a href=#2940 id=2940 data-nosnippet>2940</a>        b.insert(<span class="number">6</span>);
-<a href=#2941 id=2941 data-nosnippet>2941</a>
-<a href=#2942 id=2942 data-nosnippet>2942</a>        a.extend(<span class="kw-2">&amp;</span>b);
+<a href=#2938 id=2938 data-nosnippet>2938</a>        <span class="kw">impl </span>hash::Hash <span class="kw">for </span>Foo {
+<a href=#2939 id=2939 data-nosnippet>2939</a>            <span class="kw">fn </span>hash&lt;H: hash::Hasher&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, h: <span class="kw-2">&amp;mut </span>H) {
+<a href=#2940 id=2940 data-nosnippet>2940</a>                <span class="self">self</span>.<span class="number">0</span>.hash(h);
+<a href=#2941 id=2941 data-nosnippet>2941</a>            }
+<a href=#2942 id=2942 data-nosnippet>2942</a>        }
 <a href=#2943 id=2943 data-nosnippet>2943</a>
-<a href=#2944 id=2944 data-nosnippet>2944</a>        <span class="macro">assert_eq!</span>(a.len(), <span class="number">6</span>);
-<a href=#2945 id=2945 data-nosnippet>2945</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">1</span>));
-<a href=#2946 id=2946 data-nosnippet>2946</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">2</span>));
-<a href=#2947 id=2947 data-nosnippet>2947</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">3</span>));
-<a href=#2948 id=2948 data-nosnippet>2948</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">4</span>));
-<a href=#2949 id=2949 data-nosnippet>2949</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">5</span>));
-<a href=#2950 id=2950 data-nosnippet>2950</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">6</span>));
-<a href=#2951 id=2951 data-nosnippet>2951</a>    }
-<a href=#2952 id=2952 data-nosnippet>2952</a>
-<a href=#2953 id=2953 data-nosnippet>2953</a>    <span class="attr">#[test]
-<a href=#2954 id=2954 data-nosnippet>2954</a>    </span><span class="kw">fn </span>test_retain() {
-<a href=#2955 id=2955 data-nosnippet>2955</a>        <span class="kw">let </span>xs = [<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>];
-<a href=#2956 id=2956 data-nosnippet>2956</a>        <span class="kw">let </span><span class="kw-2">mut </span>set: HashSet&lt;i32&gt; = xs.iter().copied().collect();
-<a href=#2957 id=2957 data-nosnippet>2957</a>        set.retain(|<span class="kw-2">&amp;</span>k| k % <span class="number">2 </span>== <span class="number">0</span>);
-<a href=#2958 id=2958 data-nosnippet>2958</a>        <span class="macro">assert_eq!</span>(set.len(), <span class="number">3</span>);
-<a href=#2959 id=2959 data-nosnippet>2959</a>        <span class="macro">assert!</span>(set.contains(<span class="kw-2">&amp;</span><span class="number">2</span>));
-<a href=#2960 id=2960 data-nosnippet>2960</a>        <span class="macro">assert!</span>(set.contains(<span class="kw-2">&amp;</span><span class="number">4</span>));
-<a href=#2961 id=2961 data-nosnippet>2961</a>        <span class="macro">assert!</span>(set.contains(<span class="kw-2">&amp;</span><span class="number">6</span>));
-<a href=#2962 id=2962 data-nosnippet>2962</a>    }
-<a href=#2963 id=2963 data-nosnippet>2963</a>
-<a href=#2964 id=2964 data-nosnippet>2964</a>    <span class="attr">#[test]
-<a href=#2965 id=2965 data-nosnippet>2965</a>    </span><span class="kw">fn </span>test_extract_if() {
-<a href=#2966 id=2966 data-nosnippet>2966</a>        {
-<a href=#2967 id=2967 data-nosnippet>2967</a>            <span class="kw">let </span><span class="kw-2">mut </span>set: HashSet&lt;i32&gt; = (<span class="number">0</span>..<span class="number">8</span>).collect();
-<a href=#2968 id=2968 data-nosnippet>2968</a>            <span class="kw">let </span>drained = set.extract_if(|<span class="kw-2">&amp;</span>k| k % <span class="number">2 </span>== <span class="number">0</span>);
-<a href=#2969 id=2969 data-nosnippet>2969</a>            <span class="kw">let </span><span class="kw-2">mut </span>out = drained.collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
-<a href=#2970 id=2970 data-nosnippet>2970</a>            out.sort_unstable();
-<a href=#2971 id=2971 data-nosnippet>2971</a>            <span class="macro">assert_eq!</span>(<span class="macro">vec!</span>[<span class="number">0</span>, <span class="number">2</span>, <span class="number">4</span>, <span class="number">6</span>], out);
-<a href=#2972 id=2972 data-nosnippet>2972</a>            <span class="macro">assert_eq!</span>(set.len(), <span class="number">4</span>);
-<a href=#2973 id=2973 data-nosnippet>2973</a>        }
-<a href=#2974 id=2974 data-nosnippet>2974</a>        {
-<a href=#2975 id=2975 data-nosnippet>2975</a>            <span class="kw">let </span><span class="kw-2">mut </span>set: HashSet&lt;i32&gt; = (<span class="number">0</span>..<span class="number">8</span>).collect();
-<a href=#2976 id=2976 data-nosnippet>2976</a>            set.extract_if(|<span class="kw-2">&amp;</span>k| k % <span class="number">2 </span>== <span class="number">0</span>).for_each(drop);
-<a href=#2977 id=2977 data-nosnippet>2977</a>            <span class="macro">assert_eq!</span>(set.len(), <span class="number">4</span>, <span class="string">"Removes non-matching items on drop"</span>);
-<a href=#2978 id=2978 data-nosnippet>2978</a>        }
-<a href=#2979 id=2979 data-nosnippet>2979</a>    }
-<a href=#2980 id=2980 data-nosnippet>2980</a>
-<a href=#2981 id=2981 data-nosnippet>2981</a>    <span class="attr">#[test]
-<a href=#2982 id=2982 data-nosnippet>2982</a>    </span><span class="kw">fn </span>test_const_with_hasher() {
-<a href=#2983 id=2983 data-nosnippet>2983</a>        <span class="kw">use </span>core::hash::BuildHasher;
-<a href=#2984 id=2984 data-nosnippet>2984</a>        <span class="kw">use </span>std::collections::hash_map::DefaultHasher;
-<a href=#2985 id=2985 data-nosnippet>2985</a>
-<a href=#2986 id=2986 data-nosnippet>2986</a>        <span class="attr">#[derive(Clone)]
-<a href=#2987 id=2987 data-nosnippet>2987</a>        </span><span class="kw">struct </span>MyHasher;
-<a href=#2988 id=2988 data-nosnippet>2988</a>        <span class="kw">impl </span>BuildHasher <span class="kw">for </span>MyHasher {
-<a href=#2989 id=2989 data-nosnippet>2989</a>            <span class="kw">type </span>Hasher = DefaultHasher;
-<a href=#2990 id=2990 data-nosnippet>2990</a>
-<a href=#2991 id=2991 data-nosnippet>2991</a>            <span class="kw">fn </span>build_hasher(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; DefaultHasher {
-<a href=#2992 id=2992 data-nosnippet>2992</a>                DefaultHasher::new()
-<a href=#2993 id=2993 data-nosnippet>2993</a>            }
-<a href=#2994 id=2994 data-nosnippet>2994</a>        }
-<a href=#2995 id=2995 data-nosnippet>2995</a>
-<a href=#2996 id=2996 data-nosnippet>2996</a>        <span class="kw">const </span>EMPTY_SET: HashSet&lt;u32, MyHasher&gt; = HashSet::with_hasher(MyHasher);
-<a href=#2997 id=2997 data-nosnippet>2997</a>
-<a href=#2998 id=2998 data-nosnippet>2998</a>        <span class="kw">let </span><span class="kw-2">mut </span>set = EMPTY_SET;
-<a href=#2999 id=2999 data-nosnippet>2999</a>        set.insert(<span class="number">19</span>);
-<a href=#3000 id=3000 data-nosnippet>3000</a>        <span class="macro">assert!</span>(set.contains(<span class="kw-2">&amp;</span><span class="number">19</span>));
-<a href=#3001 id=3001 data-nosnippet>3001</a>    }
-<a href=#3002 id=3002 data-nosnippet>3002</a>
-<a href=#3003 id=3003 data-nosnippet>3003</a>    <span class="attr">#[test]
-<a href=#3004 id=3004 data-nosnippet>3004</a>    </span><span class="kw">fn </span>rehash_in_place() {
-<a href=#3005 id=3005 data-nosnippet>3005</a>        <span class="kw">let </span><span class="kw-2">mut </span>set = HashSet::new();
-<a href=#3006 id=3006 data-nosnippet>3006</a>
-<a href=#3007 id=3007 data-nosnippet>3007</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">224 </span>{
-<a href=#3008 id=3008 data-nosnippet>3008</a>            set.insert(i);
-<a href=#3009 id=3009 data-nosnippet>3009</a>        }
+<a href=#2944 id=2944 data-nosnippet>2944</a>        <span class="kw">let </span><span class="kw-2">mut </span>s = HashSet::new();
+<a href=#2945 id=2945 data-nosnippet>2945</a>        <span class="macro">assert_eq!</span>(s.replace(Foo(<span class="string">"a"</span>, <span class="number">1</span>)), <span class="prelude-val">None</span>);
+<a href=#2946 id=2946 data-nosnippet>2946</a>        <span class="macro">assert_eq!</span>(s.len(), <span class="number">1</span>);
+<a href=#2947 id=2947 data-nosnippet>2947</a>        <span class="macro">assert_eq!</span>(s.replace(Foo(<span class="string">"a"</span>, <span class="number">2</span>)), <span class="prelude-val">Some</span>(Foo(<span class="string">"a"</span>, <span class="number">1</span>)));
+<a href=#2948 id=2948 data-nosnippet>2948</a>        <span class="macro">assert_eq!</span>(s.len(), <span class="number">1</span>);
+<a href=#2949 id=2949 data-nosnippet>2949</a>
+<a href=#2950 id=2950 data-nosnippet>2950</a>        <span class="kw">let </span><span class="kw-2">mut </span>it = s.iter();
+<a href=#2951 id=2951 data-nosnippet>2951</a>        <span class="macro">assert_eq!</span>(it.next(), <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>Foo(<span class="string">"a"</span>, <span class="number">2</span>)));
+<a href=#2952 id=2952 data-nosnippet>2952</a>        <span class="macro">assert_eq!</span>(it.next(), <span class="prelude-val">None</span>);
+<a href=#2953 id=2953 data-nosnippet>2953</a>    }
+<a href=#2954 id=2954 data-nosnippet>2954</a>
+<a href=#2955 id=2955 data-nosnippet>2955</a>    <span class="attr">#[test]
+<a href=#2956 id=2956 data-nosnippet>2956</a>    </span><span class="kw">fn </span>test_extend_ref() {
+<a href=#2957 id=2957 data-nosnippet>2957</a>        <span class="kw">let </span><span class="kw-2">mut </span>a = HashSet::new();
+<a href=#2958 id=2958 data-nosnippet>2958</a>        a.insert(<span class="number">1</span>);
+<a href=#2959 id=2959 data-nosnippet>2959</a>
+<a href=#2960 id=2960 data-nosnippet>2960</a>        a.extend([<span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>]);
+<a href=#2961 id=2961 data-nosnippet>2961</a>
+<a href=#2962 id=2962 data-nosnippet>2962</a>        <span class="macro">assert_eq!</span>(a.len(), <span class="number">4</span>);
+<a href=#2963 id=2963 data-nosnippet>2963</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">1</span>));
+<a href=#2964 id=2964 data-nosnippet>2964</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">2</span>));
+<a href=#2965 id=2965 data-nosnippet>2965</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">3</span>));
+<a href=#2966 id=2966 data-nosnippet>2966</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">4</span>));
+<a href=#2967 id=2967 data-nosnippet>2967</a>
+<a href=#2968 id=2968 data-nosnippet>2968</a>        <span class="kw">let </span><span class="kw-2">mut </span>b = HashSet::new();
+<a href=#2969 id=2969 data-nosnippet>2969</a>        b.insert(<span class="number">5</span>);
+<a href=#2970 id=2970 data-nosnippet>2970</a>        b.insert(<span class="number">6</span>);
+<a href=#2971 id=2971 data-nosnippet>2971</a>
+<a href=#2972 id=2972 data-nosnippet>2972</a>        a.extend(<span class="kw-2">&amp;</span>b);
+<a href=#2973 id=2973 data-nosnippet>2973</a>
+<a href=#2974 id=2974 data-nosnippet>2974</a>        <span class="macro">assert_eq!</span>(a.len(), <span class="number">6</span>);
+<a href=#2975 id=2975 data-nosnippet>2975</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">1</span>));
+<a href=#2976 id=2976 data-nosnippet>2976</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">2</span>));
+<a href=#2977 id=2977 data-nosnippet>2977</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">3</span>));
+<a href=#2978 id=2978 data-nosnippet>2978</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">4</span>));
+<a href=#2979 id=2979 data-nosnippet>2979</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">5</span>));
+<a href=#2980 id=2980 data-nosnippet>2980</a>        <span class="macro">assert!</span>(a.contains(<span class="kw-2">&amp;</span><span class="number">6</span>));
+<a href=#2981 id=2981 data-nosnippet>2981</a>    }
+<a href=#2982 id=2982 data-nosnippet>2982</a>
+<a href=#2983 id=2983 data-nosnippet>2983</a>    <span class="attr">#[test]
+<a href=#2984 id=2984 data-nosnippet>2984</a>    </span><span class="kw">fn </span>test_retain() {
+<a href=#2985 id=2985 data-nosnippet>2985</a>        <span class="kw">let </span>xs = [<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>, <span class="number">4</span>, <span class="number">5</span>, <span class="number">6</span>];
+<a href=#2986 id=2986 data-nosnippet>2986</a>        <span class="kw">let </span><span class="kw-2">mut </span>set: HashSet&lt;i32&gt; = xs.iter().copied().collect();
+<a href=#2987 id=2987 data-nosnippet>2987</a>        set.retain(|<span class="kw-2">&amp;</span>k| k % <span class="number">2 </span>== <span class="number">0</span>);
+<a href=#2988 id=2988 data-nosnippet>2988</a>        <span class="macro">assert_eq!</span>(set.len(), <span class="number">3</span>);
+<a href=#2989 id=2989 data-nosnippet>2989</a>        <span class="macro">assert!</span>(set.contains(<span class="kw-2">&amp;</span><span class="number">2</span>));
+<a href=#2990 id=2990 data-nosnippet>2990</a>        <span class="macro">assert!</span>(set.contains(<span class="kw-2">&amp;</span><span class="number">4</span>));
+<a href=#2991 id=2991 data-nosnippet>2991</a>        <span class="macro">assert!</span>(set.contains(<span class="kw-2">&amp;</span><span class="number">6</span>));
+<a href=#2992 id=2992 data-nosnippet>2992</a>    }
+<a href=#2993 id=2993 data-nosnippet>2993</a>
+<a href=#2994 id=2994 data-nosnippet>2994</a>    <span class="attr">#[test]
+<a href=#2995 id=2995 data-nosnippet>2995</a>    </span><span class="kw">fn </span>test_extract_if() {
+<a href=#2996 id=2996 data-nosnippet>2996</a>        {
+<a href=#2997 id=2997 data-nosnippet>2997</a>            <span class="kw">let </span><span class="kw-2">mut </span>set: HashSet&lt;i32&gt; = (<span class="number">0</span>..<span class="number">8</span>).collect();
+<a href=#2998 id=2998 data-nosnippet>2998</a>            <span class="kw">let </span>drained = set.extract_if(|<span class="kw-2">&amp;</span>k| k % <span class="number">2 </span>== <span class="number">0</span>);
+<a href=#2999 id=2999 data-nosnippet>2999</a>            <span class="kw">let </span><span class="kw-2">mut </span>out = drained.collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;();
+<a href=#3000 id=3000 data-nosnippet>3000</a>            out.sort_unstable();
+<a href=#3001 id=3001 data-nosnippet>3001</a>            <span class="macro">assert_eq!</span>(<span class="macro">vec!</span>[<span class="number">0</span>, <span class="number">2</span>, <span class="number">4</span>, <span class="number">6</span>], out);
+<a href=#3002 id=3002 data-nosnippet>3002</a>            <span class="macro">assert_eq!</span>(set.len(), <span class="number">4</span>);
+<a href=#3003 id=3003 data-nosnippet>3003</a>        }
+<a href=#3004 id=3004 data-nosnippet>3004</a>        {
+<a href=#3005 id=3005 data-nosnippet>3005</a>            <span class="kw">let </span><span class="kw-2">mut </span>set: HashSet&lt;i32&gt; = (<span class="number">0</span>..<span class="number">8</span>).collect();
+<a href=#3006 id=3006 data-nosnippet>3006</a>            set.extract_if(|<span class="kw-2">&amp;</span>k| k % <span class="number">2 </span>== <span class="number">0</span>).for_each(drop);
+<a href=#3007 id=3007 data-nosnippet>3007</a>            <span class="macro">assert_eq!</span>(set.len(), <span class="number">4</span>, <span class="string">"Removes non-matching items on drop"</span>);
+<a href=#3008 id=3008 data-nosnippet>3008</a>        }
+<a href=#3009 id=3009 data-nosnippet>3009</a>    }
 <a href=#3010 id=3010 data-nosnippet>3010</a>
-<a href=#3011 id=3011 data-nosnippet>3011</a>        <span class="macro">assert_eq!</span>(
-<a href=#3012 id=3012 data-nosnippet>3012</a>            set.capacity(),
-<a href=#3013 id=3013 data-nosnippet>3013</a>            <span class="number">224</span>,
-<a href=#3014 id=3014 data-nosnippet>3014</a>            <span class="string">"The set must be at or close to capacity to trigger a re hashing"
-<a href=#3015 id=3015 data-nosnippet>3015</a>        </span>);
-<a href=#3016 id=3016 data-nosnippet>3016</a>
-<a href=#3017 id=3017 data-nosnippet>3017</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">100</span>..<span class="number">1400 </span>{
-<a href=#3018 id=3018 data-nosnippet>3018</a>            set.remove(<span class="kw-2">&amp;</span>(i - <span class="number">100</span>));
-<a href=#3019 id=3019 data-nosnippet>3019</a>            set.insert(i);
-<a href=#3020 id=3020 data-nosnippet>3020</a>        }
-<a href=#3021 id=3021 data-nosnippet>3021</a>    }
-<a href=#3022 id=3022 data-nosnippet>3022</a>
-<a href=#3023 id=3023 data-nosnippet>3023</a>    <span class="attr">#[test]
-<a href=#3024 id=3024 data-nosnippet>3024</a>    </span><span class="kw">fn </span>collect() {
-<a href=#3025 id=3025 data-nosnippet>3025</a>        <span class="comment">// At the time of writing, this hits the ZST case in from_base_index
-<a href=#3026 id=3026 data-nosnippet>3026</a>        // (and without the `map`, it does not).
-<a href=#3027 id=3027 data-nosnippet>3027</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>_set: HashSet&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..<span class="number">3</span>).map(|<span class="kw">_</span>| ()).collect();
-<a href=#3028 id=3028 data-nosnippet>3028</a>    }
-<a href=#3029 id=3029 data-nosnippet>3029</a>
-<a href=#3030 id=3030 data-nosnippet>3030</a>    <span class="attr">#[test]
-<a href=#3031 id=3031 data-nosnippet>3031</a>    </span><span class="kw">fn </span>test_allocation_info() {
-<a href=#3032 id=3032 data-nosnippet>3032</a>        <span class="macro">assert_eq!</span>(HashSet::&lt;()&gt;::new().allocation_size(), <span class="number">0</span>);
-<a href=#3033 id=3033 data-nosnippet>3033</a>        <span class="macro">assert_eq!</span>(HashSet::&lt;u32&gt;::new().allocation_size(), <span class="number">0</span>);
-<a href=#3034 id=3034 data-nosnippet>3034</a>        <span class="macro">assert!</span>(HashSet::&lt;u32&gt;::with_capacity(<span class="number">1</span>).allocation_size() &gt; core::mem::size_of::&lt;u32&gt;());
-<a href=#3035 id=3035 data-nosnippet>3035</a>    }
+<a href=#3011 id=3011 data-nosnippet>3011</a>    <span class="attr">#[test]
+<a href=#3012 id=3012 data-nosnippet>3012</a>    </span><span class="kw">fn </span>test_const_with_hasher() {
+<a href=#3013 id=3013 data-nosnippet>3013</a>        <span class="kw">use </span>core::hash::BuildHasher;
+<a href=#3014 id=3014 data-nosnippet>3014</a>        <span class="kw">use </span>std::collections::hash_map::DefaultHasher;
+<a href=#3015 id=3015 data-nosnippet>3015</a>
+<a href=#3016 id=3016 data-nosnippet>3016</a>        <span class="attr">#[derive(Clone)]
+<a href=#3017 id=3017 data-nosnippet>3017</a>        </span><span class="kw">struct </span>MyHasher;
+<a href=#3018 id=3018 data-nosnippet>3018</a>        <span class="kw">impl </span>BuildHasher <span class="kw">for </span>MyHasher {
+<a href=#3019 id=3019 data-nosnippet>3019</a>            <span class="kw">type </span>Hasher = DefaultHasher;
+<a href=#3020 id=3020 data-nosnippet>3020</a>
+<a href=#3021 id=3021 data-nosnippet>3021</a>            <span class="kw">fn </span>build_hasher(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; DefaultHasher {
+<a href=#3022 id=3022 data-nosnippet>3022</a>                DefaultHasher::new()
+<a href=#3023 id=3023 data-nosnippet>3023</a>            }
+<a href=#3024 id=3024 data-nosnippet>3024</a>        }
+<a href=#3025 id=3025 data-nosnippet>3025</a>
+<a href=#3026 id=3026 data-nosnippet>3026</a>        <span class="kw">const </span>EMPTY_SET: HashSet&lt;u32, MyHasher&gt; = HashSet::with_hasher(MyHasher);
+<a href=#3027 id=3027 data-nosnippet>3027</a>
+<a href=#3028 id=3028 data-nosnippet>3028</a>        <span class="kw">let </span><span class="kw-2">mut </span>set = EMPTY_SET;
+<a href=#3029 id=3029 data-nosnippet>3029</a>        set.insert(<span class="number">19</span>);
+<a href=#3030 id=3030 data-nosnippet>3030</a>        <span class="macro">assert!</span>(set.contains(<span class="kw-2">&amp;</span><span class="number">19</span>));
+<a href=#3031 id=3031 data-nosnippet>3031</a>    }
+<a href=#3032 id=3032 data-nosnippet>3032</a>
+<a href=#3033 id=3033 data-nosnippet>3033</a>    <span class="attr">#[test]
+<a href=#3034 id=3034 data-nosnippet>3034</a>    </span><span class="kw">fn </span>rehash_in_place() {
+<a href=#3035 id=3035 data-nosnippet>3035</a>        <span class="kw">let </span><span class="kw-2">mut </span>set = HashSet::new();
 <a href=#3036 id=3036 data-nosnippet>3036</a>
-<a href=#3037 id=3037 data-nosnippet>3037</a>    <span class="attr">#[test]
-<a href=#3038 id=3038 data-nosnippet>3038</a>    </span><span class="kw">fn </span>duplicate_insert() {
-<a href=#3039 id=3039 data-nosnippet>3039</a>        <span class="kw">let </span><span class="kw-2">mut </span>set = HashSet::new();
-<a href=#3040 id=3040 data-nosnippet>3040</a>        set.insert(<span class="number">1</span>);
-<a href=#3041 id=3041 data-nosnippet>3041</a>        set.get_or_insert_with(<span class="kw-2">&amp;</span><span class="number">1</span>, |<span class="kw">_</span>| <span class="number">1</span>);
-<a href=#3042 id=3042 data-nosnippet>3042</a>        set.get_or_insert_with(<span class="kw-2">&amp;</span><span class="number">1</span>, |<span class="kw">_</span>| <span class="number">1</span>);
-<a href=#3043 id=3043 data-nosnippet>3043</a>        <span class="macro">assert!</span>([<span class="number">1</span>].iter().eq(set.iter()));
-<a href=#3044 id=3044 data-nosnippet>3044</a>    }
-<a href=#3045 id=3045 data-nosnippet>3045</a>
-<a href=#3046 id=3046 data-nosnippet>3046</a>    <span class="attr">#[test]
-<a href=#3047 id=3047 data-nosnippet>3047</a>    #[should_panic]
-<a href=#3048 id=3048 data-nosnippet>3048</a>    </span><span class="kw">fn </span>some_invalid_equivalent() {
-<a href=#3049 id=3049 data-nosnippet>3049</a>        <span class="kw">use </span>core::hash::{Hash, Hasher};
-<a href=#3050 id=3050 data-nosnippet>3050</a>        <span class="kw">struct </span>Invalid {
-<a href=#3051 id=3051 data-nosnippet>3051</a>            count: u32,
-<a href=#3052 id=3052 data-nosnippet>3052</a>            other: u32,
-<a href=#3053 id=3053 data-nosnippet>3053</a>        }
-<a href=#3054 id=3054 data-nosnippet>3054</a>
-<a href=#3055 id=3055 data-nosnippet>3055</a>        <span class="kw">struct </span>InvalidRef {
-<a href=#3056 id=3056 data-nosnippet>3056</a>            count: u32,
-<a href=#3057 id=3057 data-nosnippet>3057</a>            other: u32,
-<a href=#3058 id=3058 data-nosnippet>3058</a>        }
+<a href=#3037 id=3037 data-nosnippet>3037</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">224 </span>{
+<a href=#3038 id=3038 data-nosnippet>3038</a>            set.insert(i);
+<a href=#3039 id=3039 data-nosnippet>3039</a>        }
+<a href=#3040 id=3040 data-nosnippet>3040</a>
+<a href=#3041 id=3041 data-nosnippet>3041</a>        <span class="macro">assert_eq!</span>(
+<a href=#3042 id=3042 data-nosnippet>3042</a>            set.capacity(),
+<a href=#3043 id=3043 data-nosnippet>3043</a>            <span class="number">224</span>,
+<a href=#3044 id=3044 data-nosnippet>3044</a>            <span class="string">"The set must be at or close to capacity to trigger a re hashing"
+<a href=#3045 id=3045 data-nosnippet>3045</a>        </span>);
+<a href=#3046 id=3046 data-nosnippet>3046</a>
+<a href=#3047 id=3047 data-nosnippet>3047</a>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">100</span>..<span class="number">1400 </span>{
+<a href=#3048 id=3048 data-nosnippet>3048</a>            set.remove(<span class="kw-2">&amp;</span>(i - <span class="number">100</span>));
+<a href=#3049 id=3049 data-nosnippet>3049</a>            set.insert(i);
+<a href=#3050 id=3050 data-nosnippet>3050</a>        }
+<a href=#3051 id=3051 data-nosnippet>3051</a>    }
+<a href=#3052 id=3052 data-nosnippet>3052</a>
+<a href=#3053 id=3053 data-nosnippet>3053</a>    <span class="attr">#[test]
+<a href=#3054 id=3054 data-nosnippet>3054</a>    </span><span class="kw">fn </span>collect() {
+<a href=#3055 id=3055 data-nosnippet>3055</a>        <span class="comment">// At the time of writing, this hits the ZST case in from_base_index
+<a href=#3056 id=3056 data-nosnippet>3056</a>        // (and without the `map`, it does not).
+<a href=#3057 id=3057 data-nosnippet>3057</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>_set: HashSet&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..<span class="number">3</span>).map(|<span class="kw">_</span>| ()).collect();
+<a href=#3058 id=3058 data-nosnippet>3058</a>    }
 <a href=#3059 id=3059 data-nosnippet>3059</a>
-<a href=#3060 id=3060 data-nosnippet>3060</a>        <span class="kw">impl </span>PartialEq <span class="kw">for </span>Invalid {
-<a href=#3061 id=3061 data-nosnippet>3061</a>            <span class="kw">fn </span>eq(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; bool {
-<a href=#3062 id=3062 data-nosnippet>3062</a>                <span class="self">self</span>.count == other.count &amp;&amp; <span class="self">self</span>.other == other.other
-<a href=#3063 id=3063 data-nosnippet>3063</a>            }
-<a href=#3064 id=3064 data-nosnippet>3064</a>        }
-<a href=#3065 id=3065 data-nosnippet>3065</a>        <span class="kw">impl </span>Eq <span class="kw">for </span>Invalid {}
+<a href=#3060 id=3060 data-nosnippet>3060</a>    <span class="attr">#[test]
+<a href=#3061 id=3061 data-nosnippet>3061</a>    </span><span class="kw">fn </span>test_allocation_info() {
+<a href=#3062 id=3062 data-nosnippet>3062</a>        <span class="macro">assert_eq!</span>(HashSet::&lt;()&gt;::new().allocation_size(), <span class="number">0</span>);
+<a href=#3063 id=3063 data-nosnippet>3063</a>        <span class="macro">assert_eq!</span>(HashSet::&lt;u32&gt;::new().allocation_size(), <span class="number">0</span>);
+<a href=#3064 id=3064 data-nosnippet>3064</a>        <span class="macro">assert!</span>(HashSet::&lt;u32&gt;::with_capacity(<span class="number">1</span>).allocation_size() &gt; size_of::&lt;u32&gt;());
+<a href=#3065 id=3065 data-nosnippet>3065</a>    }
 <a href=#3066 id=3066 data-nosnippet>3066</a>
-<a href=#3067 id=3067 data-nosnippet>3067</a>        <span class="kw">impl </span>Equivalent&lt;Invalid&gt; <span class="kw">for </span>InvalidRef {
-<a href=#3068 id=3068 data-nosnippet>3068</a>            <span class="kw">fn </span>equivalent(<span class="kw-2">&amp;</span><span class="self">self</span>, key: <span class="kw-2">&amp;</span>Invalid) -&gt; bool {
-<a href=#3069 id=3069 data-nosnippet>3069</a>                <span class="self">self</span>.count == key.count &amp;&amp; <span class="self">self</span>.other == key.other
-<a href=#3070 id=3070 data-nosnippet>3070</a>            }
-<a href=#3071 id=3071 data-nosnippet>3071</a>        }
-<a href=#3072 id=3072 data-nosnippet>3072</a>        <span class="kw">impl </span>Hash <span class="kw">for </span>Invalid {
-<a href=#3073 id=3073 data-nosnippet>3073</a>            <span class="kw">fn </span>hash&lt;H: Hasher&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, state: <span class="kw-2">&amp;mut </span>H) {
-<a href=#3074 id=3074 data-nosnippet>3074</a>                <span class="self">self</span>.count.hash(state);
-<a href=#3075 id=3075 data-nosnippet>3075</a>            }
-<a href=#3076 id=3076 data-nosnippet>3076</a>        }
-<a href=#3077 id=3077 data-nosnippet>3077</a>        <span class="kw">impl </span>Hash <span class="kw">for </span>InvalidRef {
-<a href=#3078 id=3078 data-nosnippet>3078</a>            <span class="kw">fn </span>hash&lt;H: Hasher&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, state: <span class="kw-2">&amp;mut </span>H) {
-<a href=#3079 id=3079 data-nosnippet>3079</a>                <span class="self">self</span>.count.hash(state);
-<a href=#3080 id=3080 data-nosnippet>3080</a>            }
-<a href=#3081 id=3081 data-nosnippet>3081</a>        }
-<a href=#3082 id=3082 data-nosnippet>3082</a>        <span class="kw">let </span><span class="kw-2">mut </span>set: HashSet&lt;Invalid&gt; = HashSet::new();
-<a href=#3083 id=3083 data-nosnippet>3083</a>        <span class="kw">let </span>key = InvalidRef { count: <span class="number">1</span>, other: <span class="number">1 </span>};
-<a href=#3084 id=3084 data-nosnippet>3084</a>        <span class="kw">let </span>value = Invalid { count: <span class="number">1</span>, other: <span class="number">2 </span>};
-<a href=#3085 id=3085 data-nosnippet>3085</a>        <span class="kw">if </span>make_hash(set.hasher(), <span class="kw-2">&amp;</span>key) == make_hash(set.hasher(), <span class="kw-2">&amp;</span>value) {
-<a href=#3086 id=3086 data-nosnippet>3086</a>            set.get_or_insert_with(<span class="kw-2">&amp;</span>key, |<span class="kw">_</span>| value);
-<a href=#3087 id=3087 data-nosnippet>3087</a>        }
-<a href=#3088 id=3088 data-nosnippet>3088</a>    }
-<a href=#3089 id=3089 data-nosnippet>3089</a>}
+<a href=#3067 id=3067 data-nosnippet>3067</a>    <span class="attr">#[test]
+<a href=#3068 id=3068 data-nosnippet>3068</a>    </span><span class="kw">fn </span>duplicate_insert() {
+<a href=#3069 id=3069 data-nosnippet>3069</a>        <span class="kw">let </span><span class="kw-2">mut </span>set = HashSet::new();
+<a href=#3070 id=3070 data-nosnippet>3070</a>        set.insert(<span class="number">1</span>);
+<a href=#3071 id=3071 data-nosnippet>3071</a>        set.get_or_insert_with(<span class="kw-2">&amp;</span><span class="number">1</span>, |<span class="kw">_</span>| <span class="number">1</span>);
+<a href=#3072 id=3072 data-nosnippet>3072</a>        set.get_or_insert_with(<span class="kw-2">&amp;</span><span class="number">1</span>, |<span class="kw">_</span>| <span class="number">1</span>);
+<a href=#3073 id=3073 data-nosnippet>3073</a>        <span class="macro">assert!</span>([<span class="number">1</span>].iter().eq(set.iter()));
+<a href=#3074 id=3074 data-nosnippet>3074</a>    }
+<a href=#3075 id=3075 data-nosnippet>3075</a>
+<a href=#3076 id=3076 data-nosnippet>3076</a>    <span class="attr">#[test]
+<a href=#3077 id=3077 data-nosnippet>3077</a>    #[should_panic]
+<a href=#3078 id=3078 data-nosnippet>3078</a>    </span><span class="kw">fn </span>some_invalid_equivalent() {
+<a href=#3079 id=3079 data-nosnippet>3079</a>        <span class="kw">use </span>core::hash::{Hash, Hasher};
+<a href=#3080 id=3080 data-nosnippet>3080</a>        <span class="kw">struct </span>Invalid {
+<a href=#3081 id=3081 data-nosnippet>3081</a>            count: u32,
+<a href=#3082 id=3082 data-nosnippet>3082</a>            other: u32,
+<a href=#3083 id=3083 data-nosnippet>3083</a>        }
+<a href=#3084 id=3084 data-nosnippet>3084</a>
+<a href=#3085 id=3085 data-nosnippet>3085</a>        <span class="kw">struct </span>InvalidRef {
+<a href=#3086 id=3086 data-nosnippet>3086</a>            count: u32,
+<a href=#3087 id=3087 data-nosnippet>3087</a>            other: u32,
+<a href=#3088 id=3088 data-nosnippet>3088</a>        }
+<a href=#3089 id=3089 data-nosnippet>3089</a>
+<a href=#3090 id=3090 data-nosnippet>3090</a>        <span class="kw">impl </span>PartialEq <span class="kw">for </span>Invalid {
+<a href=#3091 id=3091 data-nosnippet>3091</a>            <span class="kw">fn </span>eq(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; bool {
+<a href=#3092 id=3092 data-nosnippet>3092</a>                <span class="self">self</span>.count == other.count &amp;&amp; <span class="self">self</span>.other == other.other
+<a href=#3093 id=3093 data-nosnippet>3093</a>            }
+<a href=#3094 id=3094 data-nosnippet>3094</a>        }
+<a href=#3095 id=3095 data-nosnippet>3095</a>        <span class="kw">impl </span>Eq <span class="kw">for </span>Invalid {}
+<a href=#3096 id=3096 data-nosnippet>3096</a>
+<a href=#3097 id=3097 data-nosnippet>3097</a>        <span class="kw">impl </span>Equivalent&lt;Invalid&gt; <span class="kw">for </span>InvalidRef {
+<a href=#3098 id=3098 data-nosnippet>3098</a>            <span class="kw">fn </span>equivalent(<span class="kw-2">&amp;</span><span class="self">self</span>, key: <span class="kw-2">&amp;</span>Invalid) -&gt; bool {
+<a href=#3099 id=3099 data-nosnippet>3099</a>                <span class="self">self</span>.count == key.count &amp;&amp; <span class="self">self</span>.other == key.other
+<a href=#3100 id=3100 data-nosnippet>3100</a>            }
+<a href=#3101 id=3101 data-nosnippet>3101</a>        }
+<a href=#3102 id=3102 data-nosnippet>3102</a>        <span class="kw">impl </span>Hash <span class="kw">for </span>Invalid {
+<a href=#3103 id=3103 data-nosnippet>3103</a>            <span class="kw">fn </span>hash&lt;H: Hasher&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, state: <span class="kw-2">&amp;mut </span>H) {
+<a href=#3104 id=3104 data-nosnippet>3104</a>                <span class="self">self</span>.count.hash(state);
+<a href=#3105 id=3105 data-nosnippet>3105</a>            }
+<a href=#3106 id=3106 data-nosnippet>3106</a>        }
+<a href=#3107 id=3107 data-nosnippet>3107</a>        <span class="kw">impl </span>Hash <span class="kw">for </span>InvalidRef {
+<a href=#3108 id=3108 data-nosnippet>3108</a>            <span class="kw">fn </span>hash&lt;H: Hasher&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, state: <span class="kw-2">&amp;mut </span>H) {
+<a href=#3109 id=3109 data-nosnippet>3109</a>                <span class="self">self</span>.count.hash(state);
+<a href=#3110 id=3110 data-nosnippet>3110</a>            }
+<a href=#3111 id=3111 data-nosnippet>3111</a>        }
+<a href=#3112 id=3112 data-nosnippet>3112</a>        <span class="kw">let </span><span class="kw-2">mut </span>set: HashSet&lt;Invalid&gt; = HashSet::new();
+<a href=#3113 id=3113 data-nosnippet>3113</a>        <span class="kw">let </span>key = InvalidRef { count: <span class="number">1</span>, other: <span class="number">1 </span>};
+<a href=#3114 id=3114 data-nosnippet>3114</a>        <span class="kw">let </span>value = Invalid { count: <span class="number">1</span>, other: <span class="number">2 </span>};
+<a href=#3115 id=3115 data-nosnippet>3115</a>        <span class="kw">if </span>make_hash(set.hasher(), <span class="kw-2">&amp;</span>key) == make_hash(set.hasher(), <span class="kw-2">&amp;</span>value) {
+<a href=#3116 id=3116 data-nosnippet>3116</a>            set.get_or_insert_with(<span class="kw-2">&amp;</span>key, |<span class="kw">_</span>| value);
+<a href=#3117 id=3117 data-nosnippet>3117</a>        }
+<a href=#3118 id=3118 data-nosnippet>3118</a>    }
+<a href=#3119 id=3119 data-nosnippet>3119</a>
+<a href=#3120 id=3120 data-nosnippet>3120</a>    <span class="attr">#[test]
+<a href=#3121 id=3121 data-nosnippet>3121</a>    </span><span class="kw">fn </span>test_entry() {
+<a href=#3122 id=3122 data-nosnippet>3122</a>        <span class="kw">let </span>xs = [<span class="number">10</span>, <span class="number">20</span>, <span class="number">30</span>, <span class="number">40</span>, <span class="number">50</span>, <span class="number">60</span>];
+<a href=#3123 id=3123 data-nosnippet>3123</a>
+<a href=#3124 id=3124 data-nosnippet>3124</a>        <span class="kw">let </span><span class="kw-2">mut </span>set: HashSet&lt;<span class="kw">_</span>&gt; = xs.iter().copied().collect();
+<a href=#3125 id=3125 data-nosnippet>3125</a>
+<a href=#3126 id=3126 data-nosnippet>3126</a>        <span class="comment">// Existing key (get)
+<a href=#3127 id=3127 data-nosnippet>3127</a>        </span><span class="macro">assert_eq!</span>(
+<a href=#3128 id=3128 data-nosnippet>3128</a>            <span class="kw-2">&amp;</span><span class="number">10</span>,
+<a href=#3129 id=3129 data-nosnippet>3129</a>            <span class="kw">match </span>set.entry(<span class="number">10</span>) {
+<a href=#3130 id=3130 data-nosnippet>3130</a>                Vacant(<span class="kw">_</span>) =&gt; <span class="macro">unreachable!</span>(),
+<a href=#3131 id=3131 data-nosnippet>3131</a>                Occupied(view) =&gt; {
+<a href=#3132 id=3132 data-nosnippet>3132</a>                    <span class="macro">assert_eq!</span>(<span class="kw-2">&amp;</span><span class="number">10</span>, view.get());
+<a href=#3133 id=3133 data-nosnippet>3133</a>                    view.into_ref()
+<a href=#3134 id=3134 data-nosnippet>3134</a>                }
+<a href=#3135 id=3135 data-nosnippet>3135</a>            }
+<a href=#3136 id=3136 data-nosnippet>3136</a>        );
+<a href=#3137 id=3137 data-nosnippet>3137</a>
+<a href=#3138 id=3138 data-nosnippet>3138</a>        <span class="comment">// Existing key (remove)
+<a href=#3139 id=3139 data-nosnippet>3139</a>        </span><span class="macro">assert_eq!</span>(
+<a href=#3140 id=3140 data-nosnippet>3140</a>            <span class="number">20</span>,
+<a href=#3141 id=3141 data-nosnippet>3141</a>            <span class="kw">match </span>set.entry(<span class="number">20</span>) {
+<a href=#3142 id=3142 data-nosnippet>3142</a>                Vacant(<span class="kw">_</span>) =&gt; <span class="macro">unreachable!</span>(),
+<a href=#3143 id=3143 data-nosnippet>3143</a>                Occupied(view) =&gt; view.remove(),
+<a href=#3144 id=3144 data-nosnippet>3144</a>            }
+<a href=#3145 id=3145 data-nosnippet>3145</a>        );
+<a href=#3146 id=3146 data-nosnippet>3146</a>
+<a href=#3147 id=3147 data-nosnippet>3147</a>        <span class="comment">// Non-existant key (insert)
+<a href=#3148 id=3148 data-nosnippet>3148</a>        </span><span class="kw">match </span>set.entry(<span class="number">1000</span>) {
+<a href=#3149 id=3149 data-nosnippet>3149</a>            Occupied(<span class="kw">_</span>) =&gt; <span class="macro">unreachable!</span>(),
+<a href=#3150 id=3150 data-nosnippet>3150</a>            Vacant(view) =&gt; {
+<a href=#3151 id=3151 data-nosnippet>3151</a>                <span class="macro">assert_eq!</span>(<span class="kw-2">&amp;</span><span class="number">1000</span>, view.insert().get());
+<a href=#3152 id=3152 data-nosnippet>3152</a>            }
+<a href=#3153 id=3153 data-nosnippet>3153</a>        }
+<a href=#3154 id=3154 data-nosnippet>3154</a>        <span class="macro">assert_eq!</span>(set.get(<span class="kw-2">&amp;</span><span class="number">1000</span>), <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span><span class="number">1000</span>));
+<a href=#3155 id=3155 data-nosnippet>3155</a>        <span class="macro">assert_eq!</span>(set.len(), <span class="number">6</span>);
+<a href=#3156 id=3156 data-nosnippet>3156</a>    }
+<a href=#3157 id=3157 data-nosnippet>3157</a>}
 </code></pre></div></section></main></body></html>

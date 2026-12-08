@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `/Users/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-automata-0.4.18/src/dfa/dense.rs`."><title>dense.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-0c87338a.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="regex_automata" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.0-nightly (d453bdd8f 2026-08-14)" data-channel="nightly" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">regex_automata/dfa/</div>dense.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">/*!
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `/Users/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/regex-automata-0.4.19/src/dfa/dense.rs`."><title>dense.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-0c87338a.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="regex_automata" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.0-nightly (d453bdd8f 2026-08-14)" data-channel="nightly" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">regex_automata/dfa/</div>dense.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">/*!
 <a href=#2 id=2 data-nosnippet>2</a>Types and routines specific to dense DFAs.
 <a href=#3 id=3 data-nosnippet>3</a>
 <a href=#4 id=4 data-nosnippet>4</a>This module is the home of [`dense::DFA`](DFA).
@@ -3659,7 +3659,7 @@
 <a href=#3659 id=3659 data-nosnippet>3659</a>    </span><span class="kw">fn </span>as_ref(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; TransitionTable&lt;<span class="kw-2">&amp;</span><span class="lifetime">'_ </span>[u32]&gt; {
 <a href=#3660 id=3660 data-nosnippet>3660</a>        TransitionTable {
 <a href=#3661 id=3661 data-nosnippet>3661</a>            table: <span class="self">self</span>.table.as_ref(),
-<a href=#3662 id=3662 data-nosnippet>3662</a>            classes: <span class="self">self</span>.classes.clone(),
+<a href=#3662 id=3662 data-nosnippet>3662</a>            classes: <span class="self">self</span>.classes,
 <a href=#3663 id=3663 data-nosnippet>3663</a>            stride2: <span class="self">self</span>.stride2,
 <a href=#3664 id=3664 data-nosnippet>3664</a>        }
 <a href=#3665 id=3665 data-nosnippet>3665</a>    }
@@ -3669,7 +3669,7 @@
 <a href=#3669 id=3669 data-nosnippet>3669</a>    </span><span class="kw">fn </span>to_owned(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; TransitionTable&lt;alloc::vec::Vec&lt;u32&gt;&gt; {
 <a href=#3670 id=3670 data-nosnippet>3670</a>        TransitionTable {
 <a href=#3671 id=3671 data-nosnippet>3671</a>            table: <span class="self">self</span>.table.as_ref().to_vec(),
-<a href=#3672 id=3672 data-nosnippet>3672</a>            classes: <span class="self">self</span>.classes.clone(),
+<a href=#3672 id=3672 data-nosnippet>3672</a>            classes: <span class="self">self</span>.classes,
 <a href=#3673 id=3673 data-nosnippet>3673</a>            stride2: <span class="self">self</span>.stride2,
 <a href=#3674 id=3674 data-nosnippet>3674</a>        }
 <a href=#3675 id=3675 data-nosnippet>3675</a>    }
@@ -5279,5 +5279,26 @@
 <a href=#5279 id=5279 data-nosnippet>5279</a>        <span class="kw">let </span>(buf, <span class="kw">_</span>) = dfa.to_bytes_native_endian();
 <a href=#5280 id=5280 data-nosnippet>5280</a>        DFA::from_bytes(<span class="kw-2">&amp;</span>buf).unwrap_err();
 <a href=#5281 id=5281 data-nosnippet>5281</a>    }
-<a href=#5282 id=5282 data-nosnippet>5282</a>}
+<a href=#5282 id=5282 data-nosnippet>5282</a>
+<a href=#5283 id=5283 data-nosnippet>5283</a>    <span class="comment">// The quit set is consulted directly when computing a start state from a
+<a href=#5284 id=5284 data-nosnippet>5284</a>    // look-behind byte, so it has to survive a serialization round trip. The
+<a href=#5285 id=5285 data-nosnippet>5285</a>    // high half of the set (bytes 0x80-0xFF) used to be read from the same
+<a href=#5286 id=5286 data-nosnippet>5286</a>    // offset as the low half, so a deserialized DFA built with the Unicode
+<a href=#5287 id=5287 data-nosnippet>5287</a>    // word boundary heuristic did not report a quit error here.
+<a href=#5288 id=5288 data-nosnippet>5288</a>    </span><span class="attr">#[test]
+<a href=#5289 id=5289 data-nosnippet>5289</a>    </span><span class="kw">fn </span>roundtrip_quitset() {
+<a href=#5290 id=5290 data-nosnippet>5290</a>        <span class="kw">let </span>dfa = DFA::builder()
+<a href=#5291 id=5291 data-nosnippet>5291</a>            .configure(DFA::config().unicode_word_boundary(<span class="bool-val">true</span>))
+<a href=#5292 id=5292 data-nosnippet>5292</a>            .build(<span class="string">r"\bfoo"</span>)
+<a href=#5293 id=5293 data-nosnippet>5293</a>            .unwrap();
+<a href=#5294 id=5294 data-nosnippet>5294</a>        <span class="kw">let </span>(buf, <span class="kw">_</span>) = dfa.to_bytes_native_endian();
+<a href=#5295 id=5295 data-nosnippet>5295</a>        <span class="kw">let </span>(dfa2, <span class="kw">_</span>) = DFA::from_bytes(<span class="kw-2">&amp;</span>buf).unwrap();
+<a href=#5296 id=5296 data-nosnippet>5296</a>
+<a href=#5297 id=5297 data-nosnippet>5297</a>        <span class="kw">let </span>input = Input::new(<span class="string">"éfoo"</span>).range(<span class="number">2</span>..);
+<a href=#5298 id=5298 data-nosnippet>5298</a>        <span class="kw">let </span>expected = MatchError::quit(<span class="number">0xA9</span>, <span class="number">1</span>);
+<a href=#5299 id=5299 data-nosnippet>5299</a>        <span class="macro">assert_eq!</span>(<span class="prelude-val">Err</span>(expected.clone()), dfa.try_search_fwd(<span class="kw-2">&amp;</span>input));
+<a href=#5300 id=5300 data-nosnippet>5300</a>        <span class="macro">assert_eq!</span>(<span class="prelude-val">Err</span>(expected), dfa2.try_search_fwd(<span class="kw-2">&amp;</span>input));
+<a href=#5301 id=5301 data-nosnippet>5301</a>        <span class="macro">assert_eq!</span>(dfa.quitset(), dfa2.quitset());
+<a href=#5302 id=5302 data-nosnippet>5302</a>    }
+<a href=#5303 id=5303 data-nosnippet>5303</a>}
 </code></pre></div></section></main></body></html>

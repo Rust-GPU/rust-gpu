@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `/Users/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.63/src/pointer/mod.rs`."><title>mod.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-0c87338a.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="zerocopy" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.0-nightly (d453bdd8f 2026-08-14)" data-channel="nightly" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">zerocopy/pointer/</div>mod.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="comment">// SPDX-License-Identifier: BSD-2-Clause OR Apache-2.0 OR MIT
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `/Users/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zerocopy-0.8.66/src/pointer/mod.rs`."><title>mod.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-0c87338a.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="zerocopy" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.0-nightly (d453bdd8f 2026-08-14)" data-channel="nightly" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">zerocopy/pointer/</div>mod.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="comment">// SPDX-License-Identifier: BSD-2-Clause OR Apache-2.0 OR MIT
 <a href=#2 id=2 data-nosnippet>2</a>//
 <a href=#3 id=3 data-nosnippet>3</a>// Copyright 2023 The Fuchsia Authors
 <a href=#4 id=4 data-nosnippet>4</a>//
@@ -370,40 +370,31 @@
 <a href=#370 id=370 data-nosnippet>370</a>    </span><span class="kw">unsafe impl</span>&lt;T: <span class="question-mark">?</span>Sized + KnownLayout&gt; Project&lt;T, [u8]&gt; <span class="kw">for </span>AsBytesCast {
 <a href=#371 id=371 data-nosnippet>371</a>        <span class="attr">#[inline(always)]
 <a href=#372 id=372 data-nosnippet>372</a>        </span><span class="kw">fn </span>project(src: PtrInner&lt;<span class="lifetime">'_</span>, T&gt;) -&gt; <span class="kw-2">*mut </span>[u8] {
-<a href=#373 id=373 data-nosnippet>373</a>            <span class="kw">let </span>bytes = <span class="kw">match </span>T::size_of_val_raw(src.as_non_null()) {
-<a href=#374 id=374 data-nosnippet>374</a>                <span class="prelude-val">Some</span>(bytes) =&gt; bytes,
-<a href=#375 id=375 data-nosnippet>375</a>                <span class="comment">// SAFETY: `KnownLayout::size_of_val_raw` promises to always
-<a href=#376 id=376 data-nosnippet>376</a>                // return `Some` so long as the resulting size fits in a
-<a href=#377 id=377 data-nosnippet>377</a>                // `usize`. By invariant on `PtrInner`, `src` refers to a range
-<a href=#378 id=378 data-nosnippet>378</a>                // of bytes whose size fits in an `isize`, which implies that it
-<a href=#379 id=379 data-nosnippet>379</a>                // also fits in a `usize`.
-<a href=#380 id=380 data-nosnippet>380</a>                </span><span class="prelude-val">None </span>=&gt; <span class="kw">unsafe </span>{ core::hint::unreachable_unchecked() },
-<a href=#381 id=381 data-nosnippet>381</a>            };
-<a href=#382 id=382 data-nosnippet>382</a>
-<a href=#383 id=383 data-nosnippet>383</a>            core::ptr::slice_from_raw_parts_mut(src.as_ptr().cast::&lt;u8&gt;(), bytes)
-<a href=#384 id=384 data-nosnippet>384</a>        }
-<a href=#385 id=385 data-nosnippet>385</a>    }
-<a href=#386 id=386 data-nosnippet>386</a>
-<a href=#387 id=387 data-nosnippet>387</a>    <span class="comment">// SAFETY: The `Project::project` impl preserves referent address.
-<a href=#388 id=388 data-nosnippet>388</a>    </span><span class="kw">unsafe impl</span>&lt;T: <span class="question-mark">?</span>Sized + KnownLayout&gt; Cast&lt;T, [u8]&gt; <span class="kw">for </span>AsBytesCast {}
-<a href=#389 id=389 data-nosnippet>389</a>
-<a href=#390 id=390 data-nosnippet>390</a>    <span class="comment">// SAFETY: The `Project::project` impl preserves the set of referent bytes.
-<a href=#391 id=391 data-nosnippet>391</a>    </span><span class="kw">unsafe impl</span>&lt;T: <span class="question-mark">?</span>Sized + KnownLayout&gt; CastExact&lt;T, [u8]&gt; <span class="kw">for </span>AsBytesCast {}
-<a href=#392 id=392 data-nosnippet>392</a>
-<a href=#393 id=393 data-nosnippet>393</a>    <span class="doccomment">/// A cast from any type to `()`.
-<a href=#394 id=394 data-nosnippet>394</a>    </span><span class="attr">#[allow(missing_copy_implementations, missing_debug_implementations)]
-<a href=#395 id=395 data-nosnippet>395</a>    </span><span class="kw">pub struct </span>CastToUnit;
+<a href=#373 id=373 data-nosnippet>373</a>            <span class="kw">let </span>bytes = src.size_of_val_raw();
+<a href=#374 id=374 data-nosnippet>374</a>            core::ptr::slice_from_raw_parts_mut(src.as_ptr().cast::&lt;u8&gt;(), bytes)
+<a href=#375 id=375 data-nosnippet>375</a>        }
+<a href=#376 id=376 data-nosnippet>376</a>    }
+<a href=#377 id=377 data-nosnippet>377</a>
+<a href=#378 id=378 data-nosnippet>378</a>    <span class="comment">// SAFETY: The `Project::project` impl preserves referent address.
+<a href=#379 id=379 data-nosnippet>379</a>    </span><span class="kw">unsafe impl</span>&lt;T: <span class="question-mark">?</span>Sized + KnownLayout&gt; Cast&lt;T, [u8]&gt; <span class="kw">for </span>AsBytesCast {}
+<a href=#380 id=380 data-nosnippet>380</a>
+<a href=#381 id=381 data-nosnippet>381</a>    <span class="comment">// SAFETY: The `Project::project` impl preserves the set of referent bytes.
+<a href=#382 id=382 data-nosnippet>382</a>    </span><span class="kw">unsafe impl</span>&lt;T: <span class="question-mark">?</span>Sized + KnownLayout&gt; CastExact&lt;T, [u8]&gt; <span class="kw">for </span>AsBytesCast {}
+<a href=#383 id=383 data-nosnippet>383</a>
+<a href=#384 id=384 data-nosnippet>384</a>    <span class="doccomment">/// A cast from any type to `()`.
+<a href=#385 id=385 data-nosnippet>385</a>    </span><span class="attr">#[allow(missing_copy_implementations, missing_debug_implementations)]
+<a href=#386 id=386 data-nosnippet>386</a>    </span><span class="kw">pub struct </span>CastToUnit;
+<a href=#387 id=387 data-nosnippet>387</a>
+<a href=#388 id=388 data-nosnippet>388</a>    <span class="comment">// SAFETY: The `project` implementation projects to a subset of its
+<a href=#389 id=389 data-nosnippet>389</a>    // argument's referent using provenance-preserving operations.
+<a href=#390 id=390 data-nosnippet>390</a>    </span><span class="kw">unsafe impl</span>&lt;T: <span class="question-mark">?</span>Sized&gt; Project&lt;T, ()&gt; <span class="kw">for </span>CastToUnit {
+<a href=#391 id=391 data-nosnippet>391</a>        <span class="attr">#[inline(always)]
+<a href=#392 id=392 data-nosnippet>392</a>        </span><span class="kw">fn </span>project(src: PtrInner&lt;<span class="lifetime">'_</span>, T&gt;) -&gt; <span class="kw-2">*mut </span>() {
+<a href=#393 id=393 data-nosnippet>393</a>            src.as_ptr().cast::&lt;()&gt;()
+<a href=#394 id=394 data-nosnippet>394</a>        }
+<a href=#395 id=395 data-nosnippet>395</a>    }
 <a href=#396 id=396 data-nosnippet>396</a>
-<a href=#397 id=397 data-nosnippet>397</a>    <span class="comment">// SAFETY: The `project` implementation projects to a subset of its
-<a href=#398 id=398 data-nosnippet>398</a>    // argument's referent using provenance-preserving operations.
-<a href=#399 id=399 data-nosnippet>399</a>    </span><span class="kw">unsafe impl</span>&lt;T: <span class="question-mark">?</span>Sized&gt; Project&lt;T, ()&gt; <span class="kw">for </span>CastToUnit {
-<a href=#400 id=400 data-nosnippet>400</a>        <span class="attr">#[inline(always)]
-<a href=#401 id=401 data-nosnippet>401</a>        </span><span class="kw">fn </span>project(src: PtrInner&lt;<span class="lifetime">'_</span>, T&gt;) -&gt; <span class="kw-2">*mut </span>() {
-<a href=#402 id=402 data-nosnippet>402</a>            src.as_ptr().cast::&lt;()&gt;()
-<a href=#403 id=403 data-nosnippet>403</a>        }
-<a href=#404 id=404 data-nosnippet>404</a>    }
-<a href=#405 id=405 data-nosnippet>405</a>
-<a href=#406 id=406 data-nosnippet>406</a>    <span class="comment">// SAFETY: The `project` implementation preserves referent address.
-<a href=#407 id=407 data-nosnippet>407</a>    </span><span class="kw">unsafe impl</span>&lt;T: <span class="question-mark">?</span>Sized&gt; Cast&lt;T, ()&gt; <span class="kw">for </span>CastToUnit {}
-<a href=#408 id=408 data-nosnippet>408</a>}
+<a href=#397 id=397 data-nosnippet>397</a>    <span class="comment">// SAFETY: The `project` implementation preserves referent address.
+<a href=#398 id=398 data-nosnippet>398</a>    </span><span class="kw">unsafe impl</span>&lt;T: <span class="question-mark">?</span>Sized&gt; Cast&lt;T, ()&gt; <span class="kw">for </span>CastToUnit {}
+<a href=#399 id=399 data-nosnippet>399</a>}
 </code></pre></div></section></main></body></html>
