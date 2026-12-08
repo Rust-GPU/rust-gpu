@@ -55,6 +55,7 @@ async fn start_internal(options: &Options, compiled_shader_modules: CompiledShad
             label: None,
             required_features,
             required_limits: wgpu::Limits::default(),
+            default_queue: Default::default(),
             experimental_features: if options.force_spirv_passthru {
                 unsafe { ExperimentalFeatures::enabled() }
             } else {

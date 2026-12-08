@@ -69,6 +69,7 @@ where
                 max_immediate_size: 128,
                 ..wgpu::Limits::default()
             },
+            default_queue: Default::default(),
             experimental_features: unsafe { ExperimentalFeatures::enabled() },
             memory_hints: Default::default(),
             trace: Default::default(),
