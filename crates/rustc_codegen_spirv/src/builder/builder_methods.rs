@@ -17,7 +17,7 @@ use rustc_abi::{Align, BackendRepr, Scalar, Size, WrappingRange};
 use rustc_apfloat::{Float, Round, Status, ieee};
 use rustc_codegen_ssa::MemFlags;
 use rustc_codegen_ssa::common::{
-    AtomicRmwBinOp, IntPredicate, RealPredicate, SynchronizationScope, TypeKind,
+    AtomicRmwBinOp, IntPredicate, RealPredicate, SynchronizationScope,
 };
 use rustc_codegen_ssa::mir::operand::{OperandRef, OperandValue};
 use rustc_codegen_ssa::mir::place::PlaceRef;
@@ -890,33 +890,12 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
         // as the main offset from the base pointer `ptr`, scaled by the size of `ty`.
         // Subsequent indices navigate through nested aggregate types (structs, arrays,
         // vectors, etc.) starting from `ty`.
-        combined_indices: &[SpirvValue],
+        index: SpirvValue,
         // If true, generate an `OpInBoundsAccessChain`, which has stricter requirements
         // but allows more optimization. If false, generate `OpAccessChain`.
         is_inbounds: bool,
     ) -> SpirvValue {
-        // Separate the first index (used for the base offset) from the rest of the
-        // indices (used for navigating within the aggregate type). `ptr_base_index` is
-        // the index applied directly to `ptr`, effectively an offset multiplier based
-        // on the size of `ty`. `indices` are the subsequent indices used to drill down
-        // into fields or elements of `ty`.
-        // https://llvm.org/docs/GetElementPtr.html
-        // "An OpAccessChain instruction is the equivalent of an LLVM getelementptr instruction where the first index element is zero."
-        // https://github.com/gpuweb/gpuweb/issues/33
-        let (&ptr_base_index, indices) = combined_indices.split_first().unwrap();
-
-        // HACK(eddyb) this effectively removes any real support for GEPs with
-        // any `indices` (beyond `ptr_base_index`), which should now be the case
-        // across `rustc_codegen_ssa` (see also comment inside `inbounds_gep`).
-        if !indices.is_empty() {
-            self.fatal(format!(
-                "[RUST-GPU BUG] `inbounds_gep` or `gep` called \
-                 with {} combined indices (expected only 1)",
-                combined_indices.len(),
-            ));
-        }
-
-        self.ptr_offset_strided(ptr, ty, ptr_base_index, is_inbounds)
+        self.ptr_offset_strided(ptr, ty, index, is_inbounds)
     }
 
     /// Array-indexing-like pointer arithmetic, i.e. `(ptr: *T).offset(index)`
@@ -1149,7 +1128,7 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
                 self.cx.vector_length(src_ty),
                 self.cx.vector_length(dest_ty)
             );
-            (self.cx.element_type(src_ty), self.cx.element_type(dest_ty))
+            (self.cx.vector_element_type(src_ty), self.cx.element_type(dest_ty))
         } else {
             (src_ty, dest_ty)
         };
@@ -2074,7 +2053,7 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
         ptr: Self::Value,
         align: Align,
         flags: MemFlags,
-    ) -> Self::Value {
+    ) {
         let allowed_flags = MemFlags::CAPTURES_READ_ONLY;
         if !(flags & !allowed_flags).is_empty() {
             self.err(format!("store_with_flags is not supported yet: {flags:?}"));
@@ -2107,16 +2086,11 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
             .unwrap();
     }
 
-    fn gep(&mut self, ty: Self::Type, ptr: Self::Value, indices: &[Self::Value]) -> Self::Value {
-        self.maybe_inbounds_gep(ty, ptr, indices, false)
+    fn gep(&mut self, stride: Size, ptr: Self::Value, index: Self::Value) -> Self::Value {
+        self.maybe_inbounds_gep(ty, ptr, index, false)
     }
 
-    fn inbounds_gep(
-        &mut self,
-        ty: Self::Type,
-        ptr: Self::Value,
-        indices: &[Self::Value],
-    ) -> Self::Value {
+    fn inbounds_gep(&mut self, stride: Size, ptr: Self::Value, index: Self::Value) -> Self::Value {
         // HACK(eddyb) effectively a backport of this `gep [0, i]` -> `gep [i]`
         // PR: https://github.com/rust-lang/rust/pull/134117 to even earlier
         // nightlies - and that PR happens to remove the last GEP that can be
@@ -2127,10 +2101,10 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
             && let SpirvType::Array { element, .. } | SpirvType::RuntimeArray { element, .. } =
                 self.lookup_type(ty)
         {
-            return self.maybe_inbounds_gep(element, ptr, &[structured_index], true);
+            return self.maybe_inbounds_gep(element, ptr, structured_index, true);
         }
 
-        self.maybe_inbounds_gep(ty, ptr, indices, true)
+        self.maybe_inbounds_gep(ty, ptr, index, true)
     }
     // intcast has the logic for dealing with bools, so use that
     fn trunc(&mut self, val: Self::Value, dest_ty: Self::Type) -> Self::Value {
@@ -3105,15 +3079,16 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
         .with_type(result_type)
     }
 
-    fn vector_splat(&mut self, num_elts: usize, elt: Self::Value) -> Self::Value {
+    fn vector_splat(&mut self, num_elts: u64, elt: Self::Value) -> Self::Value {
+        let num_elts = u32::try_from(num_elts).unwrap();
         let result_type =
             SpirvType::simd_vector(self, self.span(), self.lookup_type(elt.ty), num_elts as u32)
                 .def(self.span(), self);
         if self.builder.lookup_const(elt).is_some() {
-            self.constant_composite(result_type, iter::repeat_n(elt.def(self), num_elts))
+            self.constant_composite(result_type, iter::repeat_n(elt.def(self), num_elts as usize))
         } else {
             self.emit()
-                .composite_construct(result_type, None, iter::repeat_n(elt.def(self), num_elts))
+                .composite_construct(result_type, None, iter::repeat_n(elt.def(self), num_elts as usize))
                 .unwrap()
                 .with_type(result_type)
         }

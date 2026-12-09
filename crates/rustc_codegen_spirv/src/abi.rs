@@ -19,7 +19,7 @@ use rustc_middle::ty::{
     self, Const, CoroutineArgs, CoroutineArgsExt as _, FloatTy, IntTy, PolyFnSig, Ty, TyCtxt,
     TyKind, UintTy, ValTreeKindExt,
 };
-use rustc_middle::ty::{GenericArgsRef, ScalarInt};
+use rustc_middle::ty::{GenericArgs, ScalarInt};
 use rustc_middle::util::Providers;
 use rustc_session::config::OptLevel;
 use rustc_span::DUMMY_SP;
@@ -421,7 +421,7 @@ impl<'tcx> ConvSpirvType<'tcx> for TyAndLayout<'tcx> {
                 let b_offset = a
                     .primitive()
                     .size(cx)
-                    .align_to(b.primitive().default_align(cx).abi);
+                    .align_to(b.primitive().default_align(cx));
                 let a = trans_scalar(cx, span, *self, a, a_offset);
                 let b = trans_scalar(cx, span, *self, b, b_offset);
                 let size = if self.is_unsized() {
@@ -510,7 +510,7 @@ pub fn scalar_pair_element_backend_type<'tcx>(
         1 => a
             .primitive()
             .size(cx)
-            .align_to(b.primitive().default_align(cx).abi),
+            .align_to(b.primitive().default_align(cx)),
         _ => unreachable!(),
     };
     trans_scalar(cx, span, ty, [a, b][index], offset)
@@ -922,7 +922,7 @@ fn trans_intrinsic_type<'tcx>(
     cx: &CodegenCx<'tcx>,
     span: Span,
     ty: TyAndLayout<'tcx>,
-    args: GenericArgsRef<'tcx>,
+    args: GenericArgs<'tcx>,
     intrinsic_type_attr: IntrinsicType,
 ) -> Result<Word, ErrorGuaranteed> {
     trait FromScalarInt: Sized {
@@ -1219,7 +1219,7 @@ fn trans_glam_like_struct<'tcx>(
     cx: &CodegenCx<'tcx>,
     span: Span,
     ty: TyAndLayout<'tcx>,
-    args: GenericArgsRef<'tcx>,
+    args: GenericArgs<'tcx>,
     err_attr_name: &str,
 ) -> Result<(Word, u32), ErrorGuaranteed> {
     let tcx = cx.tcx;
