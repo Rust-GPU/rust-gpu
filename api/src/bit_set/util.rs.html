@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `/Users/runner/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/util.rs`."><title>util.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-0c87338a.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="bit_set" data-themes="" data-resource-suffix="" data-rustdoc-version="1.99.0-nightly (d453bdd8f 2026-08-14)" data-channel="nightly" data-search-js="search-cf4fc35e.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-170eb4bf.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="../../static.files/src-script-813739b1.js"></script><script defer src="../../src-files.js"></script><script defer src="../../static.files/main-417ebf0a.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-9f56287d.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">bit_set/</div>util.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-2"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use </span><span class="kw">crate</span>::local_prelude::<span class="kw-2">*</span>;
+<a href=#2 id=2 data-nosnippet>2</a>
+<a href=#3 id=3 data-nosnippet>3</a><span class="attr">#[allow(type_alias_bounds)]
+<a href=#4 id=4 data-nosnippet>4</a></span><span class="kw">type </span>MatchWords&lt;<span class="lifetime">'a</span>, B: BitBlock&gt; =
+<a href=#5 id=5 data-nosnippet>5</a>    Chain&lt;Enumerate&lt;Blocks&lt;<span class="lifetime">'a</span>, B&gt;&gt;, Skip&lt;Take&lt;Enumerate&lt;Repeat&lt;B&gt;&gt;&gt;&gt;&gt;;
+<a href=#6 id=6 data-nosnippet>6</a>
+<a href=#7 id=7 data-nosnippet>7</a><span class="doccomment">/// Computes how many blocks are needed to store that many bits
+<a href=#8 id=8 data-nosnippet>8</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>blocks_for_bits&lt;B: BitBlock&gt;(bits: usize) -&gt; usize {
+<a href=#9 id=9 data-nosnippet>9</a>    <span class="comment">// If we want 17 bits, dividing by 32 will produce 0. So we add 1 to make sure we
+<a href=#10 id=10 data-nosnippet>10</a>    // reserve enough. But if we want exactly a multiple of 32, this will actually allocate
+<a href=#11 id=11 data-nosnippet>11</a>    // one too many. So we need to check if that's the case. We can do that by computing if
+<a href=#12 id=12 data-nosnippet>12</a>    // bitwise AND by `32 - 1` is 0. But LLVM should be able to optimize the semantically
+<a href=#13 id=13 data-nosnippet>13</a>    // superior modulo operator on a power of two to this.
+<a href=#14 id=14 data-nosnippet>14</a>    //
+<a href=#15 id=15 data-nosnippet>15</a>    // Note that we can technically avoid this branch with the expression
+<a href=#16 id=16 data-nosnippet>16</a>    // `(nbits + BITS - 1) / 32::BITS`, but if nbits is almost usize::MAX this will overflow.
+<a href=#17 id=17 data-nosnippet>17</a>    </span><span class="kw">if </span>bits % B::bits() == <span class="number">0 </span>{
+<a href=#18 id=18 data-nosnippet>18</a>        bits / B::bits()
+<a href=#19 id=19 data-nosnippet>19</a>    } <span class="kw">else </span>{
+<a href=#20 id=20 data-nosnippet>20</a>        bits / B::bits() + <span class="number">1
+<a href=#21 id=21 data-nosnippet>21</a>    </span>}
+<a href=#22 id=22 data-nosnippet>22</a>}
+<a href=#23 id=23 data-nosnippet>23</a>
+<a href=#24 id=24 data-nosnippet>24</a><span class="attr">#[allow(clippy::iter_skip_zero)]
+<a href=#25 id=25 data-nosnippet>25</a></span><span class="comment">// Take two BitVec's, and return iterators of their words, where the shorter one
+<a href=#26 id=26 data-nosnippet>26</a>// has been padded with 0's
+<a href=#27 id=27 data-nosnippet>27</a></span><span class="kw">pub</span>(<span class="kw">crate</span>) <span class="kw">fn </span>match_words&lt;<span class="lifetime">'a</span>, <span class="lifetime">'b</span>, B: BitBlock&gt;(
+<a href=#28 id=28 data-nosnippet>28</a>    a: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>BitVec&lt;B&gt;,
+<a href=#29 id=29 data-nosnippet>29</a>    b: <span class="kw-2">&amp;</span><span class="lifetime">'b </span>BitVec&lt;B&gt;,
+<a href=#30 id=30 data-nosnippet>30</a>) -&gt; (MatchWords&lt;<span class="lifetime">'a</span>, B&gt;, MatchWords&lt;<span class="lifetime">'b</span>, B&gt;) {
+<a href=#31 id=31 data-nosnippet>31</a>    <span class="kw">let </span>a_len = a.storage().len();
+<a href=#32 id=32 data-nosnippet>32</a>    <span class="kw">let </span>b_len = b.storage().len();
+<a href=#33 id=33 data-nosnippet>33</a>
+<a href=#34 id=34 data-nosnippet>34</a>    <span class="comment">// have to uselessly pretend to pad the longer one for type matching
+<a href=#35 id=35 data-nosnippet>35</a>    </span><span class="kw">if </span>a_len &lt; b_len {
+<a href=#36 id=36 data-nosnippet>36</a>        (
+<a href=#37 id=37 data-nosnippet>37</a>            a.blocks()
+<a href=#38 id=38 data-nosnippet>38</a>                .enumerate()
+<a href=#39 id=39 data-nosnippet>39</a>                .chain(iter::repeat(B::zero()).enumerate().take(b_len).skip(a_len)),
+<a href=#40 id=40 data-nosnippet>40</a>            b.blocks()
+<a href=#41 id=41 data-nosnippet>41</a>                .enumerate()
+<a href=#42 id=42 data-nosnippet>42</a>                .chain(iter::repeat(B::zero()).enumerate().take(<span class="number">0</span>).skip(<span class="number">0</span>)),
+<a href=#43 id=43 data-nosnippet>43</a>        )
+<a href=#44 id=44 data-nosnippet>44</a>    } <span class="kw">else </span>{
+<a href=#45 id=45 data-nosnippet>45</a>        (
+<a href=#46 id=46 data-nosnippet>46</a>            a.blocks()
+<a href=#47 id=47 data-nosnippet>47</a>                .enumerate()
+<a href=#48 id=48 data-nosnippet>48</a>                .chain(iter::repeat(B::zero()).enumerate().take(<span class="number">0</span>).skip(<span class="number">0</span>)),
+<a href=#49 id=49 data-nosnippet>49</a>            b.blocks()
+<a href=#50 id=50 data-nosnippet>50</a>                .enumerate()
+<a href=#51 id=51 data-nosnippet>51</a>                .chain(iter::repeat(B::zero()).enumerate().take(a_len).skip(b_len)),
+<a href=#52 id=52 data-nosnippet>52</a>        )
+<a href=#53 id=53 data-nosnippet>53</a>    }
+<a href=#54 id=54 data-nosnippet>54</a>}
+</code></pre></div></section></main></body></html>
