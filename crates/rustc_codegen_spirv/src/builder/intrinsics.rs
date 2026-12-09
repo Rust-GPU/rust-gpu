@@ -15,7 +15,7 @@ use rustc_codegen_ssa::common::IntPredicate;
 use rustc_codegen_ssa::mir::IntrinsicResult;
 use rustc_codegen_ssa::mir::operand::{OperandRef, OperandValue};
 use rustc_codegen_ssa::mir::place::{PlaceRef, PlaceValue};
-use rustc_codegen_ssa::traits::{BuilderMethods, IntrinsicCallBuilderMethods};
+use rustc_codegen_ssa::traits::{BuilderMethods, IntrinsicCallBuilderMethods, OverflowOp};
 use rustc_middle::ty::layout::LayoutOf;
 use rustc_middle::ty::{FnDef, Instance, Ty, TyKind, TypingEnv};
 use rustc_middle::{bug, ty};
@@ -159,35 +159,39 @@ impl<'a, 'tcx> IntrinsicCallBuilderMethods<'tcx> for Builder<'a, 'tcx> {
                 return IntrinsicResult::WroteIntoPlace;
             }
 
-            sym::saturating_add => {
+            sym::saturating_add | sym::saturating_sub => {
                 assert_eq!(arg_tys[0], arg_tys[1]);
-                let result = match arg_tys[0].kind() {
-                    TyKind::Int(_) | TyKind::Uint(_) => {
-                        self.add(args[0].immediate(), args[1].immediate())
-                    }
-                    TyKind::Float(_) => self.fadd(args[0].immediate(), args[1].immediate()),
-                    other => self.fatal(format!(
-                        "Unimplemented saturating_add intrinsic type: {other:#?}"
-                    )),
+                let (width, signed) = match self.lookup_type(ret_ty) {
+                    SpirvType::Integer(width, signed) => (width, signed),
+                    other => self.fatal(format!("Unimplemented {name} intrinsic type: {other:#?}")),
                 };
-                // TODO: Implement this
-                self.zombie(result.def(self), "saturating_add is not implemented yet");
-                result
-            }
-            sym::saturating_sub => {
-                assert_eq!(arg_tys[0], arg_tys[1]);
-                let result = match &arg_tys[0].kind() {
-                    TyKind::Int(_) | TyKind::Uint(_) => {
-                        self.sub(args[0].immediate(), args[1].immediate())
-                    }
-                    TyKind::Float(_) => self.fsub(args[0].immediate(), args[1].immediate()),
-                    other => self.fatal(format!(
-                        "Unimplemented saturating_sub intrinsic type: {other:#?}"
-                    )),
+                let is_add = name == sym::saturating_add;
+                let lhs = args[0].immediate();
+                let rhs = args[1].immediate();
+                let (result, overflowed) = self.checked_binop(
+                    if is_add {
+                        OverflowOp::Add
+                    } else {
+                        OverflowOp::Sub
+                    },
+                    arg_tys[0],
+                    lhs,
+                    rhs,
+                );
+                let zero = self.constant_int(ret_ty, 0);
+                let limit = if signed {
+                    let sign_bit = 1u128 << (width - 1);
+                    let min = self.constant_int(ret_ty, sign_bit);
+                    let max = self.constant_int(ret_ty, sign_bit - 1);
+                    // For both operations, overflow saturates in the direction of lhs.
+                    let negative = self.icmp(IntPredicate::IntSLT, lhs, zero);
+                    self.select(negative, min, max)
+                } else if is_add {
+                    self.constant_int(ret_ty, u128::MAX >> (128 - width))
+                } else {
+                    zero
                 };
-                // TODO: Implement this
-                self.zombie(result.def(self), "saturating_sub is not implemented yet");
-                result
+                self.select(overflowed, limit, result)
             }
 
             sym::sqrtf32 | sym::sqrtf64 | sym::sqrtf128 => {
