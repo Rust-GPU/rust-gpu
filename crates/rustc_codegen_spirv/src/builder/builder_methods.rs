@@ -1834,26 +1834,34 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
         };
 
         let overflowed = if signed {
+            // adopted partially from https://github.com/ziglang/zig/blob/master/src/codegen/spirv.zig
+            // FIXME(eddyb) ^^ find a working a permalink, and also inform them
+            // of the difference between these two approaches:
+            // - broken: https://alive2.llvm.org/ce/z/Q3Pchi
+            // - correct: https://alive2.llvm.org/ce/z/aWvThi
+
             // when adding, overflow could happen if
             // - rhs is positive and result < lhs; or
-            // - rhs is negative and result > lhs
-            // this is equivalent to (rhs < 0) == (result > lhs)
+            // - rhs is negative and result >= lhs
+            //   (`result == lhs` impossible, `>=` used as it's `!(result < lhs)`)
+            // this is equivalent to (rhs < 0) == (result >= lhs)
             //
             // when subtracting, overflow happens if
             // - rhs is positive and result > lhs; or
-            // - rhs is negative and result < lhs
-            // this is equivalent to (rhs < 0) == (result < lhs)
+            // - rhs is negative and result <= lhs
+            //   (`result == lhs` impossible, `<=` used as it's `!(result > lhs)`)
+            // this is equivalent to (rhs < 0) == (result <= lhs)
             let rhs_lt_zero = self.icmp(IntPredicate::IntSLT, rhs, self.constant_int(rhs.ty, 0));
-            let result_gt_lhs = self.icmp(
-                if is_add {
-                    IntPredicate::IntSGT
-                } else {
-                    IntPredicate::IntSLT
+            let result_ge_lhs = self.icmp(
+                match oop {
+                    OverflowOp::Add => IntPredicate::IntSGE,
+                    OverflowOp::Sub => IntPredicate::IntSLE,
+                    OverflowOp::Mul => unreachable!(),
                 },
                 result,
                 lhs,
             );
-            self.icmp(IntPredicate::IntEQ, rhs_lt_zero, result_gt_lhs)
+            self.icmp(IntPredicate::IntEQ, rhs_lt_zero, result_ge_lhs)
         } else {
             // for unsigned addition, overflow occurred if the result is less than any of the operands.
             // for subtraction, overflow occurred if the result is greater.
