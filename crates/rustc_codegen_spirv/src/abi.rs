@@ -420,7 +420,7 @@ impl<'tcx> ConvSpirvType<'tcx> for TyAndLayout<'tcx> {
                 let b_offset = a
                     .primitive()
                     .size(cx)
-                    .align_to(b.primitive().default_align(cx).abi);
+                    .align_to(b.primitive().default_align(cx));
                 let a = trans_scalar(cx, span, *self, a, a_offset);
                 let b = trans_scalar(cx, span, *self, b, b_offset);
                 let size = if self.is_unsized() {
@@ -509,7 +509,7 @@ pub fn scalar_pair_element_backend_type<'tcx>(
         1 => a
             .primitive()
             .size(cx)
-            .align_to(b.primitive().default_align(cx).abi),
+            .align_to(b.primitive().default_align(cx)),
         _ => unreachable!(),
     };
     trans_scalar(cx, span, ty, [a, b][index], offset)

@@ -19,9 +19,9 @@ use std::{env, fs, mem};
 /// `cargo publish`. We need to figure out a way to do this properly, but let's hardcode it for now :/
 //const REQUIRED_RUST_TOOLCHAIN: &str = include_str!("../../rust-toolchain.toml");
 const REQUIRED_RUST_TOOLCHAIN: &str = r#"[toolchain]
-channel = "nightly-2026-11-01"
+channel = "nightly-2026-11-02"
 components = ["rust-src", "rustc-dev", "llvm-tools"]
-# commit_hash = f9ceb4a4d45a471eed7bd8c40dddb7c38e749e21"#;
+# commit_hash = 3e92e1a2d20b991ef23a6c6064c34d57ee8c98d3"#;
 
 fn rustc_output(arg: &str) -> Result<String, Box<dyn Error>> {
     let rustc = env::var("RUSTC").unwrap_or_else(|_| "rustc".into());

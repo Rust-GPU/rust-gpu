@@ -1979,7 +1979,7 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
             let b_offset = a
                 .primitive()
                 .size(self)
-                .align_to(b.primitive().default_align(self).abi);
+                .align_to(b.primitive().default_align(self));
 
             let mut load = |i, scalar: Scalar, align| {
                 let llptr = if i == 0 {
