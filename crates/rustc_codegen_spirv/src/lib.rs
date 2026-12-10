@@ -237,6 +237,7 @@ impl CodegenBackend for SpirvCodegenBackend {
     fn provide(&self, providers: &mut rustc_middle::util::Providers) {
         crate::abi::provide(providers);
         crate::attr::provide(&mut providers.queries);
+        crate::attr::provide_extern(&mut providers.extern_queries);
     }
 
     fn target_cpu(&self, sess: &Session) -> String {

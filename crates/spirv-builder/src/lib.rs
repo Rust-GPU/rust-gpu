@@ -945,13 +945,10 @@ impl SpirvBuilder {
             // ensures no unwanted surprises from e.g. `core` debug assertions.
             "-Coverflow-checks=off".to_string(),
             "-Cdebug-assertions=off".to_string(),
-            // HACK(eddyb) we need this for `core::fmt::rt::Argument::new_*` calls
-            // to *never* be inlined, so we can pattern-match the calls themselves.
-            "-Zinline-mir=off".to_string(),
-            // HACK(eddyb) similar to turning MIR inlining off, we also can't allow
-            // optimizations that drastically impact (the quality of) codegen, and
-            // GVN currently can lead to the memcpy-out-of-const-alloc-global-var
-            // pattern, even for `ScalarPair` (e.g. `return None::<u32>;`).
+            // HACK(eddyb) we can't allow MIR optimizations that drastically impact
+            // (the quality of) codegen, and GVN currently can lead to the
+            // memcpy-out-of-const-alloc-global-var pattern, even for `ScalarPair`
+            // (e.g. `return None::<u32>;`).
             "-Zmir-enable-passes=-GVN".to_string(),
             // HACK(eddyb) avoid ever reusing instantiations from `compiler_builtins`
             // which is special-cased to turn calls to functions that never return,
@@ -961,6 +958,13 @@ impl SpirvBuilder {
             // worse, as we lose the chance to remove otherwise-dead `fmt::Arguments`.
             "-Zshare-generics=off".to_string(),
         ];
+        // NOTE older Rust-GPU versions (using older toolchains) need MIR inlining
+        // turned off, as they rely on `core::fmt::rt::Argument::new_*` calls never
+        // being inlined (to pattern-match them, when decoding `format_args!`), and
+        // on calls instantiating generic entry-points not being inlined away.
+        if toolchain_rustc_version < Version::new(1, 99, 0) {
+            rustflags.push("-Zinline-mir=off".to_string());
+        }
 
         // Wrapper for `env::var` that appropriately informs Cargo of the dependency.
         let tracked_env_var_get = |name| {
