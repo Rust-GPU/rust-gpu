@@ -1,6 +1,7 @@
 use super::Builder;
 use crate::builder_spirv::{SpirvValue, SpirvValueExt};
 use crate::custom_insts;
+use crate::spirv_type::SpirvType;
 use rspirv::dr::Operand;
 use rspirv::spirv::{GlslStd450Op as GLOp, Word};
 
@@ -66,7 +67,8 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
     ) -> SpirvValue {
         let args = args.as_ref();
         let glsl = self.ext_inst.borrow_mut().import_glsl(self);
-        self.emit()
+        let result = self
+            .emit()
             .ext_inst(
                 result_type,
                 None,
@@ -74,7 +76,51 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
                 op as u32,
                 args.iter().map(|a| Operand::IdRef(a.def(self))),
             )
-            .unwrap()
-            .with_type(result_type)
+            .unwrap();
+
+        if rejects_f64(op) && self.float_width(result_type) == Some(64) {
+            self.zombie(
+                result,
+                &format!("`{op:?}` is not supported on `f64`, only on `f32` and `f16`"),
+            );
+        }
+        result.with_type(result_type)
     }
+
+    /// The bit width of a float scalar, or of the elements of a float vector.
+    fn float_width(&self, ty: Word) -> Option<u32> {
+        match self.lookup_type(ty) {
+            SpirvType::Float(width) => Some(width),
+            SpirvType::Vector { element, .. } => self.float_width(element),
+            _ => None,
+        }
+    }
+}
+
+/// GLSL.std.450 ops that only accept 16 and 32-bit floats, not `f64`.
+fn rejects_f64(op: GLOp) -> bool {
+    use GLOp::*;
+    matches!(
+        op,
+        Radians
+            | Degrees
+            | Sin
+            | Cos
+            | Tan
+            | Asin
+            | Acos
+            | Atan
+            | Atan2
+            | Sinh
+            | Cosh
+            | Tanh
+            | Asinh
+            | Acosh
+            | Atanh
+            | Pow
+            | Exp
+            | Exp2
+            | Log
+            | Log2
+    )
 }
