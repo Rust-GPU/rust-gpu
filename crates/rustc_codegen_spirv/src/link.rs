@@ -286,7 +286,50 @@ fn post_link_single_module(
     {
         if cg_args.run_spirv_opt {
             let _timer = sess.timer("link_spirv_opt");
-            do_spirv_opt(sess, cg_args, spv_binary, out_filename, opt_options)
+            let opt_spv = do_spirv_opt(sess, cg_args, spv_binary, out_filename, opt_options);
+            let mut loader = rspirv::dr::Loader::new();
+            if rspirv::binary::parse_words(&opt_spv, &mut loader).is_ok() {
+                let mut module = loader.module();
+                let types = crate::linker::peephole_opts::collect_types(&module);
+                let no_contraction: rustc_data_structures::fx::FxHashSet<rspirv::spirv::Word> =
+                    module
+                        .annotations
+                        .iter()
+                        .filter_map(|inst| {
+                            if inst.class.opcode == rspirv::spirv::Op::Decorate
+                                && matches!(
+                                    inst.operands.get(1),
+                                    Some(rspirv::dr::Operand::Decoration(
+                                        rspirv::spirv::Decoration::NoContraction
+                                    ))
+                                )
+                            {
+                                inst.operands.first().and_then(|o| o.id_ref_any())
+                            } else {
+                                None
+                            }
+                        })
+                        .collect();
+                if let Some(header) = module.header.as_mut() {
+                    for _ in 0..2 {
+                        for func in &mut module.functions {
+                            crate::linker::peephole_opts::composite_construct(&types, func);
+                            crate::linker::peephole_opts::dot_product(
+                                header,
+                                &types,
+                                &no_contraction,
+                                func,
+                            );
+                            crate::linker::peephole_opts::vector_ops(header, &types, func);
+                            crate::linker::peephole_opts::bool_fusion(header, &types, func);
+                        }
+                    }
+                }
+                crate::linker::dce::dce(&mut module);
+                rspirv::binary::Assemble::assemble(&module)
+            } else {
+                opt_spv
+            }
         } else {
             let reason = match (sess.opts.optimize, sess.opts.debuginfo == DebugInfo::None) {
                 (OptLevel::No, true) => "debuginfo=None".to_string(),

@@ -10,7 +10,7 @@ mod inline;
 mod ipo;
 mod mem2reg;
 mod param_weakening;
-mod peephole_opts;
+pub(crate) mod peephole_opts;
 mod simple_passes;
 mod specializer;
 mod spirt_passes;
@@ -656,8 +656,32 @@ pub fn link(
     {
         let _timer = sess.timer("peephole_opts");
         let types = peephole_opts::collect_types(&output);
+        let no_contraction: rustc_data_structures::fx::FxHashSet<Word> = output
+            .annotations
+            .iter()
+            .filter_map(|inst| {
+                if inst.class.opcode == Op::Decorate
+                    && matches!(
+                        inst.operands.get(1),
+                        Some(rspirv::dr::Operand::Decoration(
+                            rspirv::spirv::Decoration::NoContraction
+                        ))
+                    )
+                {
+                    inst.operands.first().and_then(|o| o.id_ref_any())
+                } else {
+                    None
+                }
+            })
+            .collect();
         for func in &mut output.functions {
             peephole_opts::composite_construct(&types, func);
+            peephole_opts::dot_product(
+                output.header.as_mut().unwrap(),
+                &types,
+                &no_contraction,
+                func,
+            );
             peephole_opts::vector_ops(output.header.as_mut().unwrap(), &types, func);
             peephole_opts::bool_fusion(output.header.as_mut().unwrap(), &types, func);
         }
