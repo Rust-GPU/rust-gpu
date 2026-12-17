@@ -680,3 +680,225 @@ pub fn fold_load_from_constant_variable(module: &mut Module) {
         }
     }
 }
+
+/// Fuse scalarized dot-product trees `sum_i (a_i * b_i)` (2..=4 components)
+/// into `OpDot` when the component sequences come from vectors (or elementwise
+/// `OpFSub`/`OpFAdd` of vectors).
+pub fn dot_product(
+    header: &mut ModuleHeader,
+    types: &FxHashMap<Word, Instruction>,
+    no_contraction: &rustc_data_structures::fx::FxHashSet<Word>,
+    function: &mut Function,
+) {
+    let vec_types: FxHashMap<(Word, u32), Word> = types
+        .iter()
+        .filter_map(|(&id, inst)| {
+            if inst.class.opcode == Op::TypeVector {
+                let elem = inst.operands[0].unwrap_id_ref();
+                let count = inst.operands[1].unwrap_literal_bit32();
+                Some(((elem, count), id))
+            } else {
+                None
+            }
+        })
+        .collect();
+
+    let mut defs = function
+        .all_inst_iter()
+        .filter_map(|inst| Some((inst.result_id?, inst.clone())))
+        .collect::<FxHashMap<Word, Instruction>>();
+
+    for block in &mut function.blocks {
+        let mut idx = 0;
+        while idx < block.instructions.len() {
+            let inst = &block.instructions[idx];
+            if inst.class.opcode != Op::FAdd {
+                idx += 1;
+                continue;
+            }
+            let Some(res_ty) = inst.result_type else {
+                idx += 1;
+                continue;
+            };
+            let Some(ty_inst) = types.get(&res_ty) else {
+                idx += 1;
+                continue;
+            };
+            if ty_inst.class.opcode != Op::TypeFloat {
+                idx += 1;
+                continue;
+            }
+
+            let mut muls = Vec::new();
+            if !collect_fadd_fmul_leaves(&defs, no_contraction, inst, &mut muls)
+                || !(2..=4).contains(&muls.len())
+            {
+                idx += 1;
+                continue;
+            }
+            let width = muls.len() as u32;
+            let Some(&vec_ty) = vec_types.get(&(res_ty, width)) else {
+                idx += 1;
+                continue;
+            };
+
+            let left_scalars: Vec<Word> = muls.iter().map(|(a, _)| *a).collect();
+            let right_scalars: Vec<Word> = muls.iter().map(|(_, b)| *b).collect();
+
+            let mut prefix_insts = Vec::new();
+            let Some(vec_a) = resolve_dot_vector(
+                header,
+                types,
+                &defs,
+                &left_scalars,
+                vec_ty,
+                width,
+                &mut prefix_insts,
+            ) else {
+                idx += 1;
+                continue;
+            };
+            let Some(vec_b) = resolve_dot_vector(
+                header,
+                types,
+                &defs,
+                &right_scalars,
+                vec_ty,
+                width,
+                &mut prefix_insts,
+            ) else {
+                idx += 1;
+                continue;
+            };
+
+            let res_id = block.instructions[idx].result_id;
+            for p in &prefix_insts {
+                if let Some(pid) = p.result_id {
+                    defs.insert(pid, p.clone());
+                }
+            }
+            let prefix_len = prefix_insts.len();
+            if prefix_len > 0 {
+                block.instructions.splice(idx..idx, prefix_insts);
+                idx += prefix_len;
+            }
+            let dot_inst = Instruction::new(
+                Op::Dot,
+                Some(res_ty),
+                res_id,
+                vec![Operand::IdRef(vec_a), Operand::IdRef(vec_b)],
+            );
+            if let Some(rid) = res_id {
+                defs.insert(rid, dot_inst.clone());
+            }
+            block.instructions[idx] = dot_inst;
+            idx += 1;
+        }
+    }
+}
+
+fn collect_fadd_fmul_leaves(
+    defs: &FxHashMap<Word, Instruction>,
+    no_contraction: &rustc_data_structures::fx::FxHashSet<Word>,
+    inst: &Instruction,
+    out: &mut Vec<(Word, Word)>,
+) -> bool {
+    if out.len() > 4 {
+        return false;
+    }
+    if let Some(id) = inst.result_id
+        && no_contraction.contains(&id)
+    {
+        return false;
+    }
+    match inst.class.opcode {
+        Op::FMul => {
+            out.push((
+                inst.operands[0].unwrap_id_ref(),
+                inst.operands[1].unwrap_id_ref(),
+            ));
+            true
+        }
+        Op::FAdd => {
+            let lhs = match defs.get(&inst.operands[0].unwrap_id_ref()) {
+                Some(i) => i,
+                None => return false,
+            };
+            let rhs = match defs.get(&inst.operands[1].unwrap_id_ref()) {
+                Some(i) => i,
+                None => return false,
+            };
+            collect_fadd_fmul_leaves(defs, no_contraction, lhs, out)
+                && collect_fadd_fmul_leaves(defs, no_contraction, rhs, out)
+        }
+        _ => false,
+    }
+}
+
+fn resolve_dot_vector(
+    header: &mut ModuleHeader,
+    types: &FxHashMap<Word, Instruction>,
+    defs: &FxHashMap<Word, Instruction>,
+    scalars: &[Word],
+    vec_ty: Word,
+    width: u32,
+    prefix: &mut Vec<Instruction>,
+) -> Option<Word> {
+    // Case 1: direct OpCompositeExtract 0..width from a single vector (any component order? require 0..width matching)
+    if let Some(v) = match_direct_vector(types, defs, scalars, width) {
+        return Some(v);
+    }
+    // Case 2: elementwise OpFSub or OpFAdd of two vectors
+    let scalar_insts: Vec<&Instruction> = scalars
+        .iter()
+        .map(|id| defs.get(id))
+        .collect::<Option<Vec<_>>>()?;
+    let op = scalar_insts[0].class.opcode;
+    if matches!(op, Op::FSub | Op::FAdd)
+        && scalar_insts.iter().skip(1).all(|i| i.class.opcode == op)
+    {
+        let lhs_ids: Vec<Word> = scalar_insts
+            .iter()
+            .map(|i| i.operands[0].unwrap_id_ref())
+            .collect();
+        let rhs_ids: Vec<Word> = scalar_insts
+            .iter()
+            .map(|i| i.operands[1].unwrap_id_ref())
+            .collect();
+        if let (Some(vl), Some(vr)) = (
+            match_direct_vector(types, defs, &lhs_ids, width),
+            match_direct_vector(types, defs, &rhs_ids, width),
+        ) {
+            let new_id = super::id(header);
+            prefix.push(Instruction::new(
+                op,
+                Some(vec_ty),
+                Some(new_id),
+                vec![Operand::IdRef(vl), Operand::IdRef(vr)],
+            ));
+            return Some(new_id);
+        }
+    }
+    None
+}
+
+fn match_direct_vector(
+    types: &FxHashMap<Word, Instruction>,
+    defs: &FxHashMap<Word, Instruction>,
+    scalars: &[Word],
+    width: u32,
+) -> Option<Word> {
+    let mut vec_id = None;
+    for (expected_idx, &id) in scalars.iter().enumerate() {
+        let (comp, index) = get_composite_and_index(types, defs, id, width)?;
+        if index != expected_idx as u32 {
+            return None;
+        }
+        match vec_id {
+            None => vec_id = Some(comp),
+            Some(v) if v == comp => {}
+            _ => return None,
+        }
+    }
+    vec_id
+}
