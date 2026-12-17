@@ -239,6 +239,20 @@ impl<'a, 'tcx> IntrinsicCallBuilderMethods<'tcx> for Builder<'a, 'tcx> {
                 ret_ty,
                 [args[0].immediate(), args[1].immediate()],
             ),
+            sym::minimum_number_nsz_f32
+            | sym::minimum_number_nsz_f64
+            | sym::minimum_number_nsz_f128 => self.gl_op(
+                GLOp::NMin,
+                ret_ty,
+                [args[0].immediate(), args[1].immediate()],
+            ),
+            sym::maximum_number_nsz_f32
+            | sym::maximum_number_nsz_f64
+            | sym::maximum_number_nsz_f128 => self.gl_op(
+                GLOp::NMax,
+                ret_ty,
+                [args[0].immediate(), args[1].immediate()],
+            ),
             sym::copysignf32 | sym::copysignf64 | sym::copysignf128 => {
                 let val = args[0].immediate();
                 let sign = args[1].immediate();
