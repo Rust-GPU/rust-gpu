@@ -8,6 +8,7 @@ use crate::target::{SpirvTarget, SpirvTargetVariant};
 use ar::{Archive, GnuBuilder, Header};
 use rspirv::binary::Assemble;
 use rspirv::dr::Module;
+use rspirv::spirv::Op;
 use rustc_attr_parsing::eval_config_entry;
 use rustc_codegen_spirv_types::{CompileResult, ModuleResult};
 use rustc_codegen_ssa::{CompiledModules, CrateInfo, NativeLib};
@@ -281,20 +282,14 @@ fn post_link_single_module(
         preserve_spec_constants: false,
     };
 
-    let spv_binary = if sess.opts.optimize != OptLevel::No
-        || (sess.opts.debuginfo == DebugInfo::None && cg_args.spirv_metadata == SpirvMetadata::None)
-    {
+    let mut spv_binary = if sess.opts.optimize != OptLevel::No {
         if cg_args.run_spirv_opt {
             let _timer = sess.timer("link_spirv_opt");
-            do_spirv_opt(sess, cg_args, spv_binary, out_filename, opt_options)
+            do_spirv_opt(sess, spv_binary, out_filename, opt_options)
         } else {
-            let reason = match (sess.opts.optimize, sess.opts.debuginfo == DebugInfo::None) {
-                (OptLevel::No, true) => "debuginfo=None".to_string(),
-                (optlevel, false) => format!("optlevel={optlevel:?}"),
-                (optlevel, true) => format!("optlevel={optlevel:?}, debuginfo=None"),
-            };
             sess.dcx().warn(format!(
-                "`spirv-opt` should have ran ({reason}) but was disabled by `--no-spirv-opt`"
+                "`spirv-opt` should have ran (optlevel={:?}) but was disabled by `--no-spirv-opt`",
+                sess.opts.optimize
             ));
             spv_binary
         }
@@ -304,6 +299,12 @@ fn post_link_single_module(
 
     if cg_args.run_spirv_val {
         do_spirv_val(sess, &spv_binary, out_filename, val_options);
+    }
+
+    // This is after both `spirv-opt` and `spirv-val`, so that they can use names in error messages.
+    if sess.opts.debuginfo == DebugInfo::None && cg_args.spirv_metadata == SpirvMetadata::None {
+        let _timer = sess.timer("link_strip_debug_info");
+        strip_debug_info(&mut spv_binary);
     }
 
     let binary = {
@@ -329,9 +330,52 @@ fn post_link_single_module(
     }
 }
 
+/// Remove names, source locations and everything else that has no effect on what the module does.
+fn strip_debug_info(spv_binary: &mut Vec<u32>) {
+    const HEADER_LEN: usize = 5;
+
+    fn instructions(mut words: &[u32]) -> impl Iterator<Item = (Option<Op>, &[u32])> {
+        iter::from_fn(move || {
+            let first_word = *words.first()?;
+            let inst = words.split_off(..(first_word >> 16) as usize)?;
+            Some((Op::from_u32(first_word & 0xffff), inst))
+        })
+    }
+
+    let (header, words) = spv_binary.split_at(HEADER_LEN);
+
+    // Strings can also be arguments of extended instructions, like the format string of `debugPrintf`
+    let used_by_ext_insts = instructions(words)
+        .filter(|&(op, _)| op == Some(Op::ExtInst))
+        .flat_map(|(_, inst)| &inst[5..])
+        .copied()
+        .collect::<FxHashSet<_>>();
+
+    let mut stripped = header.to_vec();
+    for (op, inst) in instructions(words) {
+        let keep = match op {
+            Some(Op::String) => used_by_ext_insts.contains(&inst[1]),
+            Some(
+                Op::Source
+                | Op::SourceContinued
+                | Op::SourceExtension
+                | Op::Name
+                | Op::MemberName
+                | Op::ModuleProcessed
+                | Op::Line
+                | Op::NoLine,
+            ) => false,
+            _ => true,
+        };
+        if keep {
+            stripped.extend(inst);
+        }
+    }
+    *spv_binary = stripped;
+}
+
 fn do_spirv_opt(
     sess: &Session,
-    cg_args: &CodegenArgs,
     spv_binary: Vec<u32>,
     filename: &Path,
     options: spirv_tools::opt::Options,
@@ -354,11 +398,7 @@ fn do_spirv_opt(
         }
     }
 
-    if sess.opts.debuginfo == DebugInfo::None && cg_args.spirv_metadata == SpirvMetadata::None {
-        optimizer
-            .register_pass(opt::Passes::EliminateDeadConstant)
-            .register_pass(opt::Passes::StripDebugInfo);
-    }
+    optimizer.register_pass(opt::Passes::EliminateDeadConstant);
 
     let result = optimizer.optimize(
         &spv_binary,
@@ -625,5 +665,67 @@ fn do_link(
     } else {
         sess.dcx().abort_if_errors();
         bug!("Linker errored, but no error reported");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rspirv::binary::Disassemble;
+    use spirv_tools::assembler::{self, Assembler};
+
+    #[test]
+    fn strip_debug_info_keeps_strings_used_by_ext_insts() {
+        let spirv = r#"
+            OpCapability Shader
+            OpExtension "SPV_KHR_non_semantic_info"
+            %1 = OpExtInstImport "NonSemantic.DebugPrintf"
+            OpMemoryModel Logical GLSL450
+            OpEntryPoint GLCompute %main "main"
+            OpExecutionMode %main LocalSize 1 1 1
+            %file = OpString "main.rs"
+            %format = OpString "value: %u"
+            OpSource Unknown 0 %file "fn main() {}"
+            OpName %main "main"
+            OpName %struct "Struct"
+            OpMemberName %struct 0 "field"
+            OpModuleProcessed "test"
+            %void = OpTypeVoid
+            %fn = OpTypeFunction %void
+            %u32 = OpTypeInt 32 0
+            %struct = OpTypeStruct %u32
+            %value = OpConstant %u32 1
+            %main = OpFunction %void None %fn
+            %entry = OpLabel
+            OpLine %file 1 2
+            %2 = OpExtInst %void %1 1 %format %value
+            OpNoLine
+            OpReturn
+            OpFunctionEnd"#;
+        let assembled = assembler::create(None)
+            .assemble(spirv, assembler::AssemblerOptions::default())
+            .unwrap();
+
+        let mut spv_binary = assembled.as_words().to_vec();
+        strip_debug_info(&mut spv_binary);
+
+        let module =
+            with_rspirv_loader(|loader| rspirv::binary::parse_words(&spv_binary, loader)).unwrap();
+        let [string] = &module.debug_string_source[..] else {
+            panic!("one string must remain:\n{}", module.disassemble());
+        };
+        assert_eq!(string.operands[0].unwrap_literal_string(), "value: %u");
+        assert!(module.debug_names.is_empty());
+        assert!(module.debug_module_processed.is_empty());
+        assert_eq!(module.types_global_values.len(), 5);
+        let block = &module.functions[0].blocks[0];
+        assert_eq!(
+            block
+                .instructions
+                .iter()
+                .map(|inst| inst.class.opcode)
+                .collect::<Vec<_>>(),
+            [Op::ExtInst, Op::Return]
+        );
     }
 }
