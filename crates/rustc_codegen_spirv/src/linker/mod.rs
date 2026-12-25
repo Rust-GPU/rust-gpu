@@ -14,6 +14,7 @@ mod peephole_opts;
 mod simple_passes;
 mod specializer;
 mod spirt_passes;
+mod thread_loop_exits;
 mod zombies;
 
 use std::borrow::Cow;
@@ -653,6 +654,11 @@ pub fn link(
     // multi-module, it's much simpler with SPIR-T, just replace `module.exports`
     // with a single-entry map, run `spirt::spv::lift` (or even `spirt::print`)
     // on `module`, then put back the full original `module.exports` map.
+    {
+        let _timer = sess.timer("thread_loop_exits");
+        thread_loop_exits::thread_loop_exits(&mut output);
+    }
+
     {
         let _timer = sess.timer("peephole_opts");
         let types = peephole_opts::collect_types(&output);
