@@ -97,7 +97,7 @@ fn compute_preds(
 // https://www.cs.rice.edu/~keith/EMBED/dom.pdf
 // Note: requires nodes in reverse postorder
 // If a result is None, that means the block is unreachable, and therefore has no idom.
-fn compute_idom(preds: &[Vec<usize>], reachable_blocks: &[bool]) -> Vec<Option<usize>> {
+pub(super) fn compute_idom(preds: &[Vec<usize>], reachable_blocks: &[bool]) -> Vec<Option<usize>> {
     fn intersect(doms: &[Option<usize>], mut finger1: usize, mut finger2: usize) -> usize {
         // TODO: This may return an optional result?
         while finger1 != finger2 {

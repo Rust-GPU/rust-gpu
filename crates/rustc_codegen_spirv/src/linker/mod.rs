@@ -5,6 +5,7 @@ pub(crate) mod dce;
 mod destructure_composites;
 mod duplicates;
 mod entry_interface;
+mod fold_dominated_conditions;
 mod import_export_link;
 mod inline;
 mod ipo;
@@ -485,6 +486,15 @@ pub fn link(
             sess.timer("link_dce-and-remove_duplicate_debuginfo-after-mem2reg-after-inlining");
         dce::dce(&mut output);
         duplicates::remove_duplicate_debuginfo(&mut output);
+    }
+
+    // This must run before structurization, since that turns branches leading to panics into control
+    // flow that is much harder to analyze.
+    {
+        let _timer = sess.timer("link_fold_dominated_conditions");
+        if fold_dominated_conditions::fold_dominated_conditions(&mut output) {
+            dce::dce(&mut output);
+        }
     }
 
     {
