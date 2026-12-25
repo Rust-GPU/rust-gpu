@@ -5,6 +5,7 @@ pub(crate) mod dce;
 mod destructure_composites;
 mod duplicates;
 mod entry_interface;
+mod fold_constants;
 mod import_export_link;
 mod inline;
 mod ipo;

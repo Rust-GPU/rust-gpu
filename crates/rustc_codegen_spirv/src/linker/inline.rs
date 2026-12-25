@@ -134,30 +134,13 @@ pub fn inline(sess: &Session, module: &mut Module) -> super::Result<()> {
         .collect();
 
     let mut mem2reg_pointer_to_pointee = FxHashMap::default();
-    let mut mem2reg_constants = FxHashMap::default();
-    {
-        let mut u32 = None;
-        for inst in &module.types_global_values {
-            match inst.class.opcode {
-                Op::TypePointer => {
-                    mem2reg_pointer_to_pointee
-                        .insert(inst.result_id.unwrap(), inst.operands[1].unwrap_id_ref());
-                }
-                Op::TypeInt
-                    if inst.operands[0].unwrap_literal_bit32() == 32
-                        && inst.operands[1].unwrap_literal_bit32() == 0 =>
-                {
-                    assert!(u32.is_none());
-                    u32 = Some(inst.result_id.unwrap());
-                }
-                Op::Constant if u32.is_some() && inst.result_type == u32 => {
-                    let value = inst.operands[0].unwrap_literal_bit32();
-                    mem2reg_constants.insert(inst.result_id.unwrap(), value);
-                }
-                _ => {}
-            }
+    for inst in &module.types_global_values {
+        if inst.class.opcode == Op::TypePointer {
+            mem2reg_pointer_to_pointee
+                .insert(inst.result_id.unwrap(), inst.operands[1].unwrap_id_ref());
         }
     }
+    let mut constants = super::fold_constants::Constants::collect(&module.types_global_values);
 
     // Inline functions in post-order (aka inside-out aka bottom-up) - that is,
     // callees are processed before their callers, to avoid duplicating work.
@@ -173,15 +156,25 @@ pub fn inline(sess: &Session, module: &mut Module) -> super::Result<()> {
 
         {
             super::simple_passes::block_ordering_pass(&mut function);
-            // Note: mem2reg requires functions to be in RPO order (i.e. block_ordering_pass)
-            super::mem2reg::mem2reg(
-                inliner.header,
-                &mut module.types_global_values,
-                &mem2reg_pointer_to_pointee,
-                &mem2reg_constants,
-                &mut function,
-            );
-            super::destructure_composites::destructure_composites(&mut function);
+            loop {
+                // Note: mem2reg requires functions to be in RPO order (i.e. block_ordering_pass)
+                super::mem2reg::mem2reg(
+                    inliner.header,
+                    &mut module.types_global_values,
+                    &mem2reg_pointer_to_pointee,
+                    &constants.u32_values,
+                    &mut function,
+                );
+                super::destructure_composites::destructure_composites(&mut function);
+                if !super::fold_constants::fold_constants(
+                    inliner.header,
+                    &mut module.types_global_values,
+                    &mut constants,
+                    &mut function,
+                ) {
+                    break;
+                }
+            }
         }
 
         functions[func_idx] = Ok(function);
@@ -1128,7 +1121,7 @@ impl Inliner<'_, '_> {
     }
 }
 
-fn fuse_trivial_branches(function: &mut Function) {
+pub(super) fn fuse_trivial_branches(function: &mut Function) {
     let all_preds = compute_preds(&function.blocks);
     'outer: for (dest_block, mut preds) in all_preds.iter().enumerate() {
         // Don't fuse branches into blocks with `OpPhi`s.
