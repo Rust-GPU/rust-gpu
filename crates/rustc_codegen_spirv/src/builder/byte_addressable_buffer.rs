@@ -193,12 +193,11 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
             }
             // PassMode::Pair is identical to PassMode::Direct - it's returned as a struct
             PassMode::Direct(_) | PassMode::Pair(_, _) => (),
-            PassMode::Cast { .. } => {
-                self.fatal("PassMode::Cast not supported in codegen_buffer_load_intrinsic")
-            }
-            PassMode::Indirect { .. } => {
-                self.fatal("PassMode::Indirect not supported in codegen_buffer_load_intrinsic")
-            }
+            PassMode::Cast { .. }
+            | PassMode::Indirect { .. }
+            | PassMode::IndirectUnsized { .. } => self.fatal(format!(
+                "PassMode `{pass_mode:?}` not supported in codegen_buffer_load_intrinsic"
+            )),
         }
 
         // Signature: fn load<T>(array: &[u32], index: u32) -> T;
@@ -373,12 +372,11 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
             PassMode::Ignore => return,
             PassMode::Direct(_) => false,
             PassMode::Pair(_, _) => true,
-            PassMode::Cast { .. } => {
-                self.fatal("PassMode::Cast not supported in codegen_buffer_store_intrinsic")
-            }
-            PassMode::Indirect { .. } => {
-                self.fatal("PassMode::Indirect not supported in codegen_buffer_store_intrinsic")
-            }
+            PassMode::Cast { .. }
+            | PassMode::Indirect { .. }
+            | PassMode::IndirectUnsized { .. } => self.fatal(format!(
+                "PassMode `{pass_mode:?}` not supported in codegen_buffer_store_intrinsic"
+            )),
         };
         let expected_args = if is_pair { 5 } else { 4 };
         if args.len() != expected_args {

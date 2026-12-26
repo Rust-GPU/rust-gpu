@@ -16,7 +16,7 @@ use core::arch::asm;
 /// After this instruction executes, the value of a `helper_invocation` builtin
 /// variable is undefined. Use `is_helper_invocation` to determine whether
 /// invocations are helper invocations in the presence
-/// of [demote_to_helper_invocation].
+/// of [`demote_to_helper_invocation`].
 #[spirv_std_macros::gpu_only]
 #[doc(alias = "OpDemoteToHelperInvocation", alias = "discard")]
 pub fn demote_to_helper_invocation() {
@@ -28,7 +28,7 @@ pub fn demote_to_helper_invocation() {
 /// Returns `true` if the invocation is currently a helper invocation, otherwise
 /// result is `false`. An invocation is currently a helper invocation if it was
 /// originally invoked as a helper invocation or if it has been demoted to a
-/// helper invocation by [demote_to_helper_invocation].
+/// helper invocation by [`demote_to_helper_invocation`].
 ///
 /// - **Required Capabilities** `DemoteToHelperInvocationEXT`
 /// - **Required Extensions** `SPV_EXT_demote_to_helper_invocation`
