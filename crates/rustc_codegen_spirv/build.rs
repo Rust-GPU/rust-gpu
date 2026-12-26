@@ -19,9 +19,9 @@ use std::{env, fs, mem};
 /// `cargo publish`. We need to figure out a way to do this properly, but let's hardcode it for now :/
 //const REQUIRED_RUST_TOOLCHAIN: &str = include_str!("../../rust-toolchain.toml");
 const REQUIRED_RUST_TOOLCHAIN: &str = r#"[toolchain]
-channel = "nightly-2026-10-31"
+channel = "nightly-2026-11-01"
 components = ["rust-src", "rustc-dev", "llvm-tools"]
-# commit_hash = 92b5b8c87c61b20adc9001b41baf587634a74734"#;
+# commit_hash = f9ceb4a4d45a471eed7bd8c40dddb7c38e749e21"#;
 
 fn rustc_output(arg: &str) -> Result<String, Box<dyn Error>> {
     let rustc = env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
@@ -242,10 +242,57 @@ pub(super) fn elf_e_flags(architecture: Architecture, sess: &Session) -> u32 {",
     fn typed_alloca(&mut self, ty: Self::Type, align: Align) -> Self::Value;
     fn alloca(",
                 );
+                src = src.replace(
+                    "
+    fn gep(&mut self, stride: Size, ptr: Self::Value, index: Self::Value) -> Self::Value;
+    fn inbounds_gep(&mut self, stride: Size, ptr: Self::Value, index: Self::Value) -> Self::Value {
+        self.gep(stride, ptr, index)
+    }
+    fn inbounds_nuw_gep(
+        &mut self,
+        stride: Size,
+        ptr: Self::Value,
+        index: Self::Value,
+    ) -> Self::Value {
+        self.inbounds_gep(stride, ptr, index)
+    }
+    fn ptradd(&mut self, ptr: Self::Value, offset: Self::Value) -> Self::Value {
+        self.gep(Size::from_bytes(1), ptr, offset)
+    }
+    fn inbounds_ptradd(&mut self, ptr: Self::Value, offset: Self::Value) -> Self::Value {
+        self.inbounds_gep(Size::from_bytes(1), ptr, offset)
+    }",
+                    "
+    fn gep(&mut self, ty: Self::Type, ptr: Self::Value, indices: &[Self::Value]) -> Self::Value;
+    fn inbounds_gep(
+        &mut self,
+        ty: Self::Type,
+        ptr: Self::Value,
+        indices: &[Self::Value],
+    ) -> Self::Value;
+    fn inbounds_nuw_gep(
+        &mut self,
+        ty: Self::Type,
+        ptr: Self::Value,
+        indices: &[Self::Value],
+    ) -> Self::Value {
+        self.inbounds_gep(ty, ptr, indices)
+    }
+    fn ptradd(&mut self, ptr: Self::Value, offset: Self::Value) -> Self::Value {
+        self.gep(self.cx().type_i8(), ptr, &[offset])
+    }
+    fn inbounds_ptradd(&mut self, ptr: Self::Value, offset: Self::Value) -> Self::Value {
+        self.inbounds_gep(self.cx().type_i8(), ptr, &[offset])
+    }",
+                );
             } else if relative_path == Path::new("src/mir/place.rs") {
                 src = src.replace(
                     "Self::alloca_size(bx, layout.size, layout)",
                     "PlaceValue::new_sized(bx.typed_alloca(bx.cx().backend_type(layout), layout.align.abi), layout.align.abi).with_type(layout)",
+                );
+                src = src.replace(
+                    "bx.inbounds_nuw_gep(layout.size, self.val.llval, llindex)",
+                    "bx.inbounds_nuw_gep(bx.cx().backend_type(layout), self.val.llval, &[llindex]);"
                 );
             } else if relative_path == Path::new("src/mir/operand.rs") {
                 src = src.replace("alloca(field.size,", "typed_alloca(llfield_ty,");
@@ -279,10 +326,32 @@ pub(super) fn elf_e_flags(architecture: Architecture, sess: &Session) -> u32 {",
                     "debug_assert_eq!(bx.cx().val_ty(imm), from_backend_ty);",
                     "",
                 );
+                src = src.replace(
+                    "
+                    if !rhs_ty.is_signed() {
+                        bx.inbounds_nuw_gep(pointee_layout.size, lhs, rhs)
+                    } else {
+                        bx.inbounds_gep(pointee_layout.size, lhs, rhs)
+                    }",
+                    "
+                    let llty = bx.cx().backend_type(pointee_layout);
+                    if !rhs_ty.is_signed() {
+                        bx.inbounds_nuw_gep(llty, lhs, &[rhs])
+                    } else {
+                        bx.inbounds_gep(llty, lhs, &[rhs])
+                    }",
+                );
             }
 
             if relative_path == Path::new("src/mir/mod.rs") {
                 src = src.replace("fx.fill_function_debug_context(&mut start_bx);", "");
+            }
+
+            if relative_path == Path::new("src/mir/intrinsic.rs") {
+                src = src.replace(
+                    "OperandValue::Immediate(bx.gep(layout.size, ptr, offset))",
+                    "OperandValue::Immediate(bx.gep(bx.backend_type(layout), ptr, &[offset]))",
+                );
             }
 
             fs::write(out_path, src)?;

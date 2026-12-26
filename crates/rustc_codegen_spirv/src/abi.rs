@@ -14,11 +14,10 @@ use rustc_abi::{
 use rustc_data_structures::fx::FxHashMap;
 use rustc_errors::ErrorGuaranteed;
 use rustc_index::Idx;
-use rustc_middle::ty::ScalarInt;
 use rustc_middle::ty::layout::{FnAbiOf, LayoutOf, TyAndLayout};
 use rustc_middle::ty::{
-    self, Const, CoroutineArgs, CoroutineArgsExt as _, FloatTy, GenericArgsRef, IntTy, PolyFnSig,
-    Ty, TyCtxt, TyKind, UintTy, ValTreeKindExt,
+    self, Const, CoroutineArgs, CoroutineArgsExt as _, FloatTy, GenericArgs, IntTy, PolyFnSig,
+    ScalarInt, Ty, TyCtxt, TyKind, UintTy, ValTreeKindExt,
 };
 use rustc_middle::util::Providers;
 use rustc_session::config::OptLevel;
@@ -922,7 +921,7 @@ fn trans_intrinsic_type<'tcx>(
     cx: &CodegenCx<'tcx>,
     span: Span,
     ty: TyAndLayout<'tcx>,
-    args: GenericArgsRef<'tcx>,
+    args: GenericArgs<'tcx>,
     intrinsic_type_attr: IntrinsicType,
 ) -> Result<Word, ErrorGuaranteed> {
     trait FromScalarInt: Sized {
@@ -1219,7 +1218,7 @@ fn trans_glam_like_struct<'tcx>(
     cx: &CodegenCx<'tcx>,
     span: Span,
     ty: TyAndLayout<'tcx>,
-    args: GenericArgsRef<'tcx>,
+    args: GenericArgs<'tcx>,
     err_attr_name: &str,
 ) -> Result<(Word, u32), ErrorGuaranteed> {
     let tcx = cx.tcx;
