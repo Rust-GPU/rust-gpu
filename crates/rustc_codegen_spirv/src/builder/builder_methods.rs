@@ -17,7 +17,7 @@ use rustc_abi::{Align, BackendRepr, Scalar, Size, WrappingRange};
 use rustc_apfloat::{Float, Round, Status, ieee};
 use rustc_codegen_ssa::MemFlags;
 use rustc_codegen_ssa::common::{
-    AtomicRmwBinOp, IntPredicate, RealPredicate, SynchronizationScope, TypeKind,
+    AtomicRmwBinOp, IntPredicate, RealPredicate, SynchronizationScope,
 };
 use rustc_codegen_ssa::mir::operand::{OperandRef, OperandValue};
 use rustc_codegen_ssa::mir::place::PlaceRef;
@@ -1144,17 +1144,26 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
         // This uses the old llvm emulation to implement saturation
 
         let src_ty = self.cx.val_ty(val);
-        let (float_ty, int_ty) = if self.cx.type_kind(src_ty) == TypeKind::Vector {
-            assert_eq!(
-                self.cx.vector_length(src_ty),
-                self.cx.vector_length(dest_ty)
-            );
-            (self.cx.element_type(src_ty), self.cx.element_type(dest_ty))
+        let (float_ty, int_ty) = if let (
+            SpirvType::Vector {
+                element: src_elem,
+                count: src_count,
+                ..
+            },
+            SpirvType::Vector {
+                element: dst_elem,
+                count: dst_count,
+                ..
+            },
+        ) = (self.cx.lookup_type(src_ty), self.cx.lookup_type(dest_ty))
+        {
+            assert_eq!(src_count, dst_count);
+            (src_elem, dst_elem)
         } else {
             (src_ty, dest_ty)
         };
-        let int_width = self.cx().int_width(int_ty);
-        let float_width = self.cx().float_width(float_ty);
+        let int_width = self.cx().int_width(int_ty).unwrap();
+        let float_width = self.cx().float_type(float_ty).unwrap().size().bits();
         // LLVM's fpto[su]i returns undef when the input x is infinite, NaN, or does not fit into the
         // destination integer type after rounding towards zero. This `undef` value can cause UB in
         // safe code (see issue #10184), so we implement a saturating conversion on top of it:
@@ -1260,8 +1269,8 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
         // into each lane of the vector.  The algorithm stays the same, we are just using the
         // same constant across all lanes.
         let maybe_splat = |bx: &mut Self, val| {
-            if bx.cx().type_kind(dest_ty) == TypeKind::Vector {
-                bx.vector_splat(bx.vector_length(dest_ty), val)
+            if let SpirvType::Vector { count, .. } = self.cx.lookup_type(src_ty) {
+                bx.vector_splat(count as u64, val)
             } else {
                 val
             }
@@ -3105,15 +3114,23 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
         .with_type(result_type)
     }
 
-    fn vector_splat(&mut self, num_elts: usize, elt: Self::Value) -> Self::Value {
+    fn vector_splat(&mut self, num_elts: u64, elt: Self::Value) -> Self::Value {
+        let num_elts = u32::try_from(num_elts).unwrap();
         let result_type =
-            SpirvType::simd_vector(self, self.span(), self.lookup_type(elt.ty), num_elts as u32)
+            SpirvType::simd_vector(self, self.span(), self.lookup_type(elt.ty), num_elts)
                 .def(self.span(), self);
         if self.builder.lookup_const(elt).is_some() {
-            self.constant_composite(result_type, iter::repeat_n(elt.def(self), num_elts))
+            self.constant_composite(
+                result_type,
+                iter::repeat_n(elt.def(self), num_elts as usize),
+            )
         } else {
             self.emit()
-                .composite_construct(result_type, None, iter::repeat_n(elt.def(self), num_elts))
+                .composite_construct(
+                    result_type,
+                    None,
+                    iter::repeat_n(elt.def(self), num_elts as usize),
+                )
                 .unwrap()
                 .with_type(result_type)
         }

@@ -14,12 +14,12 @@ use rustc_abi::{
 use rustc_data_structures::fx::FxHashMap;
 use rustc_errors::ErrorGuaranteed;
 use rustc_index::Idx;
+use rustc_middle::ty::ScalarInt;
 use rustc_middle::ty::layout::{FnAbiOf, LayoutOf, TyAndLayout};
 use rustc_middle::ty::{
-    self, Const, CoroutineArgs, CoroutineArgsExt as _, FloatTy, IntTy, PolyFnSig, Ty, TyCtxt,
-    TyKind, UintTy, ValTreeKindExt,
+    self, Const, CoroutineArgs, CoroutineArgsExt as _, FloatTy, GenericArgsRef, IntTy, PolyFnSig,
+    Ty, TyCtxt, TyKind, UintTy, ValTreeKindExt,
 };
-use rustc_middle::ty::{GenericArgsRef, ScalarInt};
 use rustc_middle::util::Providers;
 use rustc_session::config::OptLevel;
 use rustc_span::DUMMY_SP;
