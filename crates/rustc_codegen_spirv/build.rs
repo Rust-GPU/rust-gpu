@@ -263,26 +263,26 @@ pub(super) fn elf_e_flags(architecture: Architecture, sess: &Session) -> u32 {",
         self.inbounds_gep(Size::from_bytes(1), ptr, offset)
     }",
                     "
-    fn gep(&mut self, ty: Self::Type, ptr: Self::Value, indices: &[Self::Value]) -> Self::Value;
+    fn gep(&mut self, ty: Self::Type, ptr: Self::Value, index: Self::Value) -> Self::Value;
     fn inbounds_gep(
         &mut self,
         ty: Self::Type,
         ptr: Self::Value,
-        indices: &[Self::Value],
+        index: Self::Value,
     ) -> Self::Value;
     fn inbounds_nuw_gep(
         &mut self,
         ty: Self::Type,
         ptr: Self::Value,
-        indices: &[Self::Value],
+        index: Self::Value,
     ) -> Self::Value {
-        self.inbounds_gep(ty, ptr, indices)
+        self.inbounds_gep(ty, ptr, index)
     }
     fn ptradd(&mut self, ptr: Self::Value, offset: Self::Value) -> Self::Value {
-        self.gep(self.cx().type_i8(), ptr, &[offset])
+        self.gep(self.cx().type_i8(), ptr, offset)
     }
     fn inbounds_ptradd(&mut self, ptr: Self::Value, offset: Self::Value) -> Self::Value {
-        self.inbounds_gep(self.cx().type_i8(), ptr, &[offset])
+        self.inbounds_gep(self.cx().type_i8(), ptr, offset)
     }",
                 );
             } else if relative_path == Path::new("src/mir/place.rs") {
@@ -292,7 +292,7 @@ pub(super) fn elf_e_flags(architecture: Architecture, sess: &Session) -> u32 {",
                 );
                 src = src.replace(
                     "bx.inbounds_nuw_gep(layout.size, self.val.llval, llindex)",
-                    "bx.inbounds_nuw_gep(bx.cx().backend_type(layout), self.val.llval, &[llindex]);"
+                    "bx.inbounds_nuw_gep(bx.cx().backend_type(layout), self.val.llval, llindex);",
                 );
             } else if relative_path == Path::new("src/mir/operand.rs") {
                 src = src.replace("alloca(field.size,", "typed_alloca(llfield_ty,");
@@ -336,9 +336,9 @@ pub(super) fn elf_e_flags(architecture: Architecture, sess: &Session) -> u32 {",
                     "
                     let llty = bx.cx().backend_type(pointee_layout);
                     if !rhs_ty.is_signed() {
-                        bx.inbounds_nuw_gep(llty, lhs, &[rhs])
+                        bx.inbounds_nuw_gep(llty, lhs, rhs)
                     } else {
-                        bx.inbounds_gep(llty, lhs, &[rhs])
+                        bx.inbounds_gep(llty, lhs, rhs)
                     }",
                 );
             }
@@ -350,7 +350,7 @@ pub(super) fn elf_e_flags(architecture: Architecture, sess: &Session) -> u32 {",
             if relative_path == Path::new("src/mir/intrinsic.rs") {
                 src = src.replace(
                     "OperandValue::Immediate(bx.gep(layout.size, ptr, offset))",
-                    "OperandValue::Immediate(bx.gep(bx.backend_type(layout), ptr, &[offset]))",
+                    "OperandValue::Immediate(bx.gep(bx.backend_type(layout), ptr, offset))",
                 );
             }
 

@@ -627,7 +627,7 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
         self.cond_br(cond, body_bb, exit_bb);
 
         self.switch_to_block(body_bb);
-        let gep_ptr = self.gep(pat.ty, ptr, &[current_index]);
+        let gep_ptr = self.gep(pat.ty, ptr, current_index);
         self.store(pat, gep_ptr, zero_align);
         let current_index_plus_1 = self.add(current_index, one);
         self.store(current_index_plus_1, index, zero_align);
@@ -877,7 +877,7 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
     }
 
     // NOTE(eddyb) see `ptr_offset_strided`, which this now forwards to.
-    #[instrument(level = "trace", skip(self), fields(ty = ?self.debug_type(ty), ptr, combined_indices = ?combined_indices.iter().map(|x| (self.debug_type(x.ty), x.kind)).collect::<Vec<_>>(), is_inbounds))]
+    #[instrument(level = "trace", skip(self), fields(ty = ?self.debug_type(ty), ptr, index = ?(self.debug_type(index.ty), index.kind), is_inbounds))]
     fn maybe_inbounds_gep(
         &mut self,
         // Represents the type of the element that `ptr` is assumed to point to
@@ -890,33 +890,12 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
         // as the main offset from the base pointer `ptr`, scaled by the size of `ty`.
         // Subsequent indices navigate through nested aggregate types (structs, arrays,
         // vectors, etc.) starting from `ty`.
-        combined_indices: &[SpirvValue],
+        index: SpirvValue,
         // If true, generate an `OpInBoundsAccessChain`, which has stricter requirements
         // but allows more optimization. If false, generate `OpAccessChain`.
         is_inbounds: bool,
     ) -> SpirvValue {
-        // Separate the first index (used for the base offset) from the rest of the
-        // indices (used for navigating within the aggregate type). `ptr_base_index` is
-        // the index applied directly to `ptr`, effectively an offset multiplier based
-        // on the size of `ty`. `indices` are the subsequent indices used to drill down
-        // into fields or elements of `ty`.
-        // https://llvm.org/docs/GetElementPtr.html
-        // "An OpAccessChain instruction is the equivalent of an LLVM getelementptr instruction where the first index element is zero."
-        // https://github.com/gpuweb/gpuweb/issues/33
-        let (&ptr_base_index, indices) = combined_indices.split_first().unwrap();
-
-        // HACK(eddyb) this effectively removes any real support for GEPs with
-        // any `indices` (beyond `ptr_base_index`), which should now be the case
-        // across `rustc_codegen_ssa` (see also comment inside `inbounds_gep`).
-        if !indices.is_empty() {
-            self.fatal(format!(
-                "[RUST-GPU BUG] `inbounds_gep` or `gep` called \
-                 with {} combined indices (expected only 1)",
-                combined_indices.len(),
-            ));
-        }
-
-        self.ptr_offset_strided(ptr, ty, ptr_base_index, is_inbounds)
+        self.ptr_offset_strided(ptr, ty, index, is_inbounds)
     }
 
     /// Array-indexing-like pointer arithmetic, i.e. `(ptr: *T).offset(index)`
@@ -2045,7 +2024,7 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
         let align = dest.val.align.restrict_for_offset(elem_layout.size);
 
         for i in 0..count {
-            let current = self.inbounds_gep(elem_ty, start, &[self.const_usize(i)]);
+            let current = self.inbounds_gep(elem_ty, start, self.const_usize(i));
             cg_elem.val.store(
                 self,
                 PlaceRef::new_sized_aligned(current, cg_elem.layout, align),
@@ -2116,30 +2095,17 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
             .unwrap();
     }
 
-    fn gep(&mut self, ty: Self::Type, ptr: Self::Value, indices: &[Self::Value]) -> Self::Value {
-        self.maybe_inbounds_gep(ty, ptr, indices, false)
+    fn gep(&mut self, ty: Self::Type, ptr: Self::Value, index: Self::Value) -> Self::Value {
+        self.maybe_inbounds_gep(ty, ptr, index, false)
     }
 
     fn inbounds_gep(
         &mut self,
         ty: Self::Type,
         ptr: Self::Value,
-        indices: &[Self::Value],
+        index: Self::Value,
     ) -> Self::Value {
-        // HACK(eddyb) effectively a backport of this `gep [0, i]` -> `gep [i]`
-        // PR: https://github.com/rust-lang/rust/pull/134117 to even earlier
-        // nightlies - and that PR happens to remove the last GEP that can be
-        // emitted with any "structured" (struct/array) indices, beyond the
-        // "first index" (which acts as `<*T>::offset` aka "pointer arithmetic").
-        if let &[ptr_base_index, structured_index] = indices
-            && self.builder.lookup_const_scalar(ptr_base_index) == Some(0)
-            && let SpirvType::Array { element, .. } | SpirvType::RuntimeArray { element, .. } =
-                self.lookup_type(ty)
-        {
-            return self.maybe_inbounds_gep(element, ptr, &[structured_index], true);
-        }
-
-        self.maybe_inbounds_gep(ty, ptr, indices, true)
+        self.maybe_inbounds_gep(ty, ptr, index, true)
     }
     // intcast has the logic for dealing with bools, so use that
     fn trunc(&mut self, val: Self::Value, dest_ty: Self::Type) -> Self::Value {
