@@ -416,6 +416,13 @@ pub fn link(
         dump_spv_and_spirt(&output, dir.join(disambiguated_crate_name_for_dumps));
     }
 
+    // NOTE this has to be before inlining, which is otherwise forced for all
+    // functions that may abort.
+    if opts.abort_strategy.as_deref() == Some("unreachable") {
+        let _timer = sess.timer("link_remove_aborts");
+        simple_passes::remove_aborts(&mut output);
+    }
+
     {
         let _timer = sess.timer("link_inline");
         inline::inline(sess, &mut output)?;

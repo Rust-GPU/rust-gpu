@@ -1,4 +1,5 @@
 use super::{get_name, get_names};
+use crate::custom_insts::{CUSTOM_EXT_INST_SET, CustomOp};
 use rspirv::dr::{Block, Function, Module};
 use rspirv::spirv::{Decoration, ExecutionModel, Op, Word};
 use rustc_codegen_spirv_types::Capability;
@@ -364,4 +365,32 @@ pub fn remove_non_uniform_decorations(_sess: &Session, module: &mut Module) -> s
         });
     }
     Ok(())
+}
+
+/// Remove all custom `Abort`s, leaving only the `OpUnreachable` following each of them.
+///
+/// This is all `--abort-strategy=unreachable` needs, and unlike the other strategies,
+/// it doesn't rely on inlining every function that may abort into its entry-points.
+pub fn remove_aborts(module: &mut Module) {
+    let custom_ext_inst_set_import = module
+        .ext_inst_imports
+        .iter()
+        .find(|inst| inst.operands[0].unwrap_literal_string() == &CUSTOM_EXT_INST_SET[..])
+        .map(|inst| inst.result_id.unwrap());
+    let Some(custom_ext_inst_set_import) = custom_ext_inst_set_import else {
+        return;
+    };
+
+    for func in &mut module.functions {
+        for block in &mut func.blocks {
+            if let [.., last_normal_inst, terminator_inst] = &block.instructions[..]
+                && last_normal_inst.class.opcode == Op::ExtInst
+                && last_normal_inst.operands[0].unwrap_id_ref() == custom_ext_inst_set_import
+                && CustomOp::decode_from_ext_inst(last_normal_inst) == CustomOp::Abort
+            {
+                assert_eq!(terminator_inst.class.opcode, Op::Unreachable);
+                block.instructions.remove(block.instructions.len() - 2);
+            }
+        }
+    }
 }
