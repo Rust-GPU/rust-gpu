@@ -62,7 +62,7 @@ pub fn block_ordering_pass(func: &mut Function) {
         return;
     }
     fn visit_postorder(
-        func: &Function,
+        blocks: &FxHashMap<Word, Block>,
         visited: &mut FxHashSet<Word>,
         postorder: &mut Vec<Word>,
         current: Word,
@@ -70,11 +70,7 @@ pub fn block_ordering_pass(func: &mut Function) {
         if !visited.insert(current) {
             return;
         }
-        let current_block = func
-            .blocks
-            .iter()
-            .find(|b| b.label_id().unwrap() == current)
-            .unwrap();
+        let current_block = &blocks[&current];
         let mut edges = outgoing_edges(current_block).collect::<Vec<_>>();
         // HACK(eddyb) treat `OpSelectionMerge` as an edge, in case it points
         // to an otherwise-unreachable block.
@@ -86,7 +82,7 @@ pub fn block_ordering_pass(func: &mut Function) {
         }
         // Reverse the order, so reverse-postorder keeps things tidy
         for &outgoing in edges.iter().rev() {
-            visit_postorder(func, visited, postorder, outgoing);
+            visit_postorder(blocks, visited, postorder, outgoing);
         }
         postorder.push(current);
     }
@@ -95,16 +91,15 @@ pub fn block_ordering_pass(func: &mut Function) {
     let mut postorder = Vec::new();
 
     let entry_label = func.blocks[0].label_id().unwrap();
-    visit_postorder(func, &mut visited, &mut postorder, entry_label);
+    let mut old_blocks = take(&mut func.blocks)
+        .into_iter()
+        .map(|block| (block.label_id().unwrap(), block))
+        .collect::<FxHashMap<_, _>>();
+    visit_postorder(&old_blocks, &mut visited, &mut postorder, entry_label);
 
-    let mut old_blocks = take(&mut func.blocks);
     // Order blocks according to reverse postorder
-    for &block in postorder.iter().rev() {
-        let index = old_blocks
-            .iter()
-            .position(|b| b.label_id().unwrap() == block)
-            .unwrap();
-        func.blocks.push(old_blocks.remove(index));
+    for block in postorder.iter().rev() {
+        func.blocks.push(old_blocks.remove(block).unwrap());
     }
     // Note: if old_blocks isn't empty here, that means there were unreachable blocks that were deleted.
     assert_eq!(func.blocks[0].label_id().unwrap(), entry_label);
