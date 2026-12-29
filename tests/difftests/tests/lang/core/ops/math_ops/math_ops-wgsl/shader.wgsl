@@ -9,6 +9,12 @@ fn compat_round(v: f32) -> f32 {
     return round(v * 100000.0) / 100000.0;
 }
 
+// WGSL's `round` rounds half-way cases to even, while Rust rounds them away from zero
+fn round_ties_away_from_zero(x: f32) -> f32 {
+    let truncated = trunc(x);
+    return truncated + select(0.0, sign(x), abs(x - truncated) >= 0.5);
+}
+
 fn is_even_int(x: f32) -> bool {
     return (x * 0.5) == floor(x * 0.5);
 }
@@ -97,7 +103,7 @@ fn main_cs(@builtin(global_invocation_id) global_id: vec3<u32>) {
     output[base_offset + 16u] = compat_round(min(exp2(x), 1048576.0)); // 2^20
     output[base_offset + 17u] = floor(x); // floor/ceil/round are exact
     output[base_offset + 18u] = ceil(x);
-    output[base_offset + 19u] = round(x);
+    output[base_offset + 19u] = round_ties_away_from_zero(x);
     
     // Special values and conversions
     let int_val = i32(x);
