@@ -229,16 +229,6 @@ impl<'a, 'tcx> IntrinsicCallBuilderMethods<'tcx> for Builder<'a, 'tcx> {
                 ],
             ),
             sym::fabs => self.gl_op(GLOp::FAbs, ret_ty, [args[0].immediate()]),
-            sym::minimumf32 | sym::minimumf64 | sym::minimumf128 => self.gl_op(
-                GLOp::FMin,
-                ret_ty,
-                [args[0].immediate(), args[1].immediate()],
-            ),
-            sym::maximumf32 | sym::maximumf64 | sym::maximumf128 => self.gl_op(
-                GLOp::FMax,
-                ret_ty,
-                [args[0].immediate(), args[1].immediate()],
-            ),
             sym::minimum_number_nsz_f32
             | sym::minimum_number_nsz_f64
             | sym::minimum_number_nsz_f128 => self.gl_op(
