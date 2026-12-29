@@ -11,7 +11,7 @@ use rspirv::dr::Operand;
 use rspirv::spirv::GlslStd450Op as GLOp;
 use rustc_abi::Align;
 use rustc_codegen_ssa::RetagInfo;
-use rustc_codegen_ssa::common::IntPredicate;
+use rustc_codegen_ssa::common::{IntPredicate, RealPredicate};
 use rustc_codegen_ssa::mir::IntrinsicResult;
 use rustc_codegen_ssa::mir::operand::{OperandRef, OperandValue};
 use rustc_codegen_ssa::mir::place::{PlaceRef, PlaceValue};
@@ -59,6 +59,24 @@ impl Builder<'_, '_> {
         let sign_masked = self.and(sign_bits, mask_sign);
         let result_bits = self.or(val_masked, sign_masked);
         self.bitcast(result_bits, val.ty)
+    }
+
+    /// Round to the nearest integer, with half-way cases rounded away from zero.
+    ///
+    /// `GLOp::Round` can't be used for this, implementations are free to choose the direction in
+    /// which it rounds half-way cases.
+    pub fn round(&mut self, val: SpirvValue) -> SpirvValue {
+        let truncated = self.gl_op(GLOp::Trunc, val.ty, [val]);
+        // This subtraction is always exact, while adding 0.5 to `val` could round up to the next
+        // integer.
+        let fraction = self.fsub(val, truncated);
+        let fraction = self.gl_op(GLOp::FAbs, val.ty, [fraction]);
+        let half = self.constant_float(val.ty, 0.5);
+        // False for NaN and infinities, `truncated` is already the correct result for those.
+        let away_from_zero = self.fcmp(RealPredicate::RealOGE, fraction, half);
+        let sign = self.gl_op(GLOp::FSign, val.ty, [val]);
+        let next = self.fadd(truncated, sign);
+        self.select(away_from_zero, next, truncated)
     }
 
     /// Bitwise equality of two values of the same type, as required by `raw_eq`.
@@ -256,9 +274,9 @@ impl<'a, 'tcx> IntrinsicCallBuilderMethods<'tcx> for Builder<'a, 'tcx> {
             sym::round_ties_even_f32 | sym::round_ties_even_f64 | sym::round_ties_even_f128 => {
                 self.gl_op(GLOp::RoundEven, ret_ty, [args[0].immediate()])
             }
-            sym::roundf32 | sym::roundf64 | sym::roundf128 => {
-                self.gl_op(GLOp::Round, ret_ty, [args[0].immediate()])
-            }
+            sym::roundf32 | sym::roundf64 => self.round(args[0].immediate()),
+            // `f128` is not supported, but `core` still needs to compile.
+            sym::roundf128 => self.gl_op(GLOp::Round, ret_ty, [args[0].immediate()]),
 
             sym::rotate_left | sym::rotate_right => {
                 let is_left = name == sym::rotate_left;

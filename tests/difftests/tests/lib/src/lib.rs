@@ -14,11 +14,12 @@ pub use spirv_builder;
 /// implementations due to different FMA usage, operation ordering, etc.
 ///
 /// We round to 5 decimal places to handle differences that can appear in the 6th-7th
-/// decimal places due to platform variations.
+/// decimal places due to platform variations. Half-way cases are rounded to even, like `round` in
+/// WGSL does.
 #[macro_export]
 macro_rules! compat_round {
     ($v:expr) => {
-        (($v) * 100_000.0).round() / 100_000.0
+        (($v) * 100_000.0).round_ties_even() / 100_000.0
     };
 }
 

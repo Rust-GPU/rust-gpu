@@ -32,6 +32,7 @@ pub enum LibmCustomIntrinsic {
     NextAfter,
     Remainder,
     RemQuo,
+    Round,
     Scalbn,
     SinCos,
 }
@@ -172,8 +173,8 @@ pub const LIBM_TABLE: &[(&str, LibmIntrinsic)] = &[
     ),
     ("rint", LibmIntrinsic::GLOp(GLOp::RoundEven)),
     ("rintf", LibmIntrinsic::GLOp(GLOp::RoundEven)),
-    ("round", LibmIntrinsic::GLOp(GLOp::Round)),
-    ("roundf", LibmIntrinsic::GLOp(GLOp::Round)),
+    ("round", LibmIntrinsic::Custom(LibmCustomIntrinsic::Round)),
+    ("roundf", LibmIntrinsic::Custom(LibmCustomIntrinsic::Round)),
     ("scalbn", LibmIntrinsic::Custom(LibmCustomIntrinsic::Scalbn)),
     (
         "scalbnf",
@@ -227,6 +228,10 @@ impl Builder<'_, '_> {
             LibmIntrinsic::Custom(LibmCustomIntrinsic::CopySign) => {
                 assert_eq!(args.len(), 2);
                 self.copysign(args[0], args[1])
+            }
+            LibmIntrinsic::Custom(LibmCustomIntrinsic::Round) => {
+                assert_eq!(args.len(), 1);
+                self.round(args[0])
             }
             LibmIntrinsic::Custom(LibmCustomIntrinsic::Cbrt) => {
                 assert_eq!(args.len(), 1);
