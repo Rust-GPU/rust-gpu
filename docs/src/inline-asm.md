@@ -8,10 +8,10 @@ refer to the [SPIR-V specification][spec].
 
 ### Basic syntax & usage.
 You can write inline assembly using the new `asm!` macro available with the
-`asm` feature on nightly. Refer to the [Rust unstable book][asm-docs] for more
+`asm` feature on nightly. Refer to the [Rust inline assembly reference][asm-docs] for more
 information on how to use the macro.
 
-[asm-docs]: https://doc.rust-lang.org/unstable-book/library-features/asm.html
+[asm-docs]: https://doc.rust-lang.org/stable/reference/inline-assembly.html
 
 Non-ID arguments are written as-is, e.g.
 
