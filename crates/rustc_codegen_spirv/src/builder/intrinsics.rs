@@ -194,16 +194,18 @@ impl<'a, 'tcx> IntrinsicCallBuilderMethods<'tcx> for Builder<'a, 'tcx> {
                 self.select(overflowed, limit, result)
             }
 
-            sym::sqrtf32 | sym::sqrtf64 | sym::sqrtf128 => {
+            sym::sqrtf16 | sym::sqrtf32 | sym::sqrtf64 | sym::sqrtf128 => {
                 self.gl_op(GLOp::Sqrt, ret_ty, [args[0].immediate()])
             }
+            // `powif16` is left to the fallback body, which goes through `f32`: `i32` exponents above
+            // 2048 are not exactly representable in `f16`, and ones above 65504 are out of its range.
             sym::powif32 | sym::powif64 | sym::powif128 => {
                 let float = self.sitofp(args[1].immediate(), args[0].immediate().ty);
                 self.gl_op(GLOp::Pow, ret_ty, [args[0].immediate(), float])
             }
             sym::sin => self.gl_op(GLOp::Sin, ret_ty, [args[0].immediate()]),
             sym::cos => self.gl_op(GLOp::Cos, ret_ty, [args[0].immediate()]),
-            sym::powf32 | sym::powf64 | sym::powf128 => self.gl_op(
+            sym::powf16 | sym::powf32 | sym::powf64 | sym::powf128 => self.gl_op(
                 GLOp::Pow,
                 ret_ty,
                 [args[0].immediate(), args[1].immediate()],
@@ -219,7 +221,7 @@ impl<'a, 'tcx> IntrinsicCallBuilderMethods<'tcx> for Builder<'a, 'tcx> {
                 let ln = self.gl_op(GLOp::Log, ret_ty, [args[0].immediate()]);
                 self.fmul(mul, ln)
             }
-            sym::fmaf32 | sym::fmaf64 | sym::fmaf128 => self.gl_op(
+            sym::fmaf16 | sym::fmaf32 | sym::fmaf64 | sym::fmaf128 => self.gl_op(
                 GLOp::Fma,
                 ret_ty,
                 [
@@ -239,38 +241,43 @@ impl<'a, 'tcx> IntrinsicCallBuilderMethods<'tcx> for Builder<'a, 'tcx> {
                 ret_ty,
                 [args[0].immediate(), args[1].immediate()],
             ),
-            sym::minimum_number_nsz_f32
+            sym::minimum_number_nsz_f16
+            | sym::minimum_number_nsz_f32
             | sym::minimum_number_nsz_f64
             | sym::minimum_number_nsz_f128 => self.gl_op(
                 GLOp::NMin,
                 ret_ty,
                 [args[0].immediate(), args[1].immediate()],
             ),
-            sym::maximum_number_nsz_f32
+            sym::maximum_number_nsz_f16
+            | sym::maximum_number_nsz_f32
             | sym::maximum_number_nsz_f64
             | sym::maximum_number_nsz_f128 => self.gl_op(
                 GLOp::NMax,
                 ret_ty,
                 [args[0].immediate(), args[1].immediate()],
             ),
-            sym::copysignf32 | sym::copysignf64 | sym::copysignf128 => {
+            sym::copysignf16 | sym::copysignf32 | sym::copysignf64 | sym::copysignf128 => {
                 let val = args[0].immediate();
                 let sign = args[1].immediate();
                 self.copysign(val, sign)
             }
-            sym::floorf32 | sym::floorf64 | sym::floorf128 => {
+            sym::floorf16 | sym::floorf32 | sym::floorf64 | sym::floorf128 => {
                 self.gl_op(GLOp::Floor, ret_ty, [args[0].immediate()])
             }
-            sym::ceilf32 | sym::ceilf64 | sym::ceilf128 => {
+            sym::ceilf16 | sym::ceilf32 | sym::ceilf64 | sym::ceilf128 => {
                 self.gl_op(GLOp::Ceil, ret_ty, [args[0].immediate()])
             }
-            sym::truncf32 | sym::truncf64 | sym::truncf128 => {
+            sym::truncf16 | sym::truncf32 | sym::truncf64 | sym::truncf128 => {
                 self.gl_op(GLOp::Trunc, ret_ty, [args[0].immediate()])
             }
-            sym::round_ties_even_f32 | sym::round_ties_even_f64 | sym::round_ties_even_f128 => {
+            sym::round_ties_even_f16
+            | sym::round_ties_even_f32
+            | sym::round_ties_even_f64
+            | sym::round_ties_even_f128 => {
                 self.gl_op(GLOp::RoundEven, ret_ty, [args[0].immediate()])
             }
-            sym::roundf32 | sym::roundf64 | sym::roundf128 => {
+            sym::roundf16 | sym::roundf32 | sym::roundf64 | sym::roundf128 => {
                 self.gl_op(GLOp::Round, ret_ty, [args[0].immediate()])
             }
 
