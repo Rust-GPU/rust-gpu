@@ -145,8 +145,6 @@ fn generate_pqp_cg_ssa() -> Result<(), Box<dyn Error>> {
 
             // FIXME(eddyb) `regex` crate might be more efficient here.
             src = src.replace("crate::", "crate::maybe_pqp_cg_ssa::");
-            // HACK(eddyb) needed for `fluent` diagnostic identifiers.
-            src = src.replace("codegen_ssa_", "codegen_spirv_");
 
             if relative_path == Path::new("src/lib.rs") {
                 // HACK(eddyb) rewrite line-by-line to comment (and copy) some lines.
@@ -199,19 +197,12 @@ mod win {",
                 );
                 src = src.replace(
                     "
-        for link_path in raw_dylib::",
+        for (link_path, as_needed) in raw_dylib::",
                     "
         #[cfg(any())]
-        for link_path in raw_dylib::",
+        for (link_path, as_needed) in raw_dylib::",
                 );
             }
-            src = src.replace(
-                "
-        for (link_path, as_needed) in raw_dylib::",
-                "
-        #[cfg(any())]
-        for (link_path, as_needed) in raw_dylib::",
-            );
             if relative_path == Path::new("src/back/metadata.rs") {
                 // HACK(eddyb) remove `object` dependency.
                 src = src.replace(
@@ -295,7 +286,6 @@ pub(super) fn elf_e_flags(architecture: Architecture, sess: &Session) -> u32 {",
                     "bx.inbounds_nuw_gep(bx.cx().backend_type(layout), self.val.llval, llindex);",
                 );
             } else if relative_path == Path::new("src/mir/operand.rs") {
-                src = src.replace("alloca(field.size,", "typed_alloca(llfield_ty,");
                 // Avoid `assume(ctpop(tag) == 1)` for enums, where all discriminants are powers of two.
                 // It relies on integer types without signedness, and our `assume` is a noop anyway.
                 src = src.replace(
