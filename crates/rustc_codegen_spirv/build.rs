@@ -296,6 +296,12 @@ pub(super) fn elf_e_flags(architecture: Architecture, sess: &Session) -> u32 {",
                 );
             } else if relative_path == Path::new("src/mir/operand.rs") {
                 src = src.replace("alloca(field.size,", "typed_alloca(llfield_ty,");
+                // Avoid `assume(ctpop(tag) == 1)` for enums, where all discriminants are powers of two.
+                // It relies on integer types without signedness, and our `assume` is a noop anyway.
+                src = src.replace(
+                    "if vals.iter().all(|val| val.is_power_of_two()) {",
+                    "if false && vals.iter().all(|val| val.is_power_of_two()) {",
+                );
             }
 
             if relative_path == Path::new("src/mir/block.rs") {
