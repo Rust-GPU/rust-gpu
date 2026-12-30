@@ -48,9 +48,9 @@ pub unsafe fn set_mesh_outputs_ext(vertex_count: u32, primitive_count: u32) {
 /// The arguments are taken from the first invocation in each workgroup.
 /// Any invocation must execute this instruction exactly once and under uniform
 /// control flow.
-/// This instruction also serves as an *OpControlBarrier* instruction, and also
-/// performs and adheres to the description and semantics of an *OpControlBarrier*
-/// instruction with the 'Execution' and 'Memory' operands set to *Workgroup* and
+/// This instruction also serves as an *`OpControlBarrier`* instruction, and also
+/// performs and adheres to the description and semantics of an *`OpControlBarrier`*
+/// instruction with the 'Execution' and 'Memory' operands set to *`Workgroup`* and
 /// the 'Semantics' operand set to a combination of *`WorkgroupMemory`* and
 /// *`AcquireRelease`*.
 /// Ceases all further processing: Only instructions executed before
@@ -91,9 +91,9 @@ pub unsafe fn emit_mesh_tasks_ext(group_count_x: u32, group_count_y: u32, group_
 /// The arguments are taken from the first invocation in each workgroup.
 /// Any invocation must execute this instruction exactly once and under uniform
 /// control flow.
-/// This instruction also serves as an *OpControlBarrier* instruction, and also
-/// performs and adheres to the description and semantics of an *OpControlBarrier*
-/// instruction with the 'Execution' and 'Memory' operands set to *Workgroup* and
+/// This instruction also serves as an *`OpControlBarrier`* instruction, and also
+/// performs and adheres to the description and semantics of an *`OpControlBarrier`*
+/// instruction with the 'Execution' and 'Memory' operands set to *`Workgroup`* and
 /// the 'Semantics' operand set to a combination of *`WorkgroupMemory`* and
 /// *`AcquireRelease`*.
 /// Ceases all further processing: Only instructions executed before

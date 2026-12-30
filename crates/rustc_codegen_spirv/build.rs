@@ -19,9 +19,9 @@ use std::{env, fs, mem};
 /// `cargo publish`. We need to figure out a way to do this properly, but let's hardcode it for now :/
 //const REQUIRED_RUST_TOOLCHAIN: &str = include_str!("../../rust-toolchain.toml");
 const REQUIRED_RUST_TOOLCHAIN: &str = r#"[toolchain]
-channel = "nightly-2026-09-25"
+channel = "nightly-2026-11-06"
 components = ["rust-src", "rustc-dev", "llvm-tools"]
-# commit_hash = f7575a9da8e4a4fca3b5668d5a2ea7476db44b3f"#;
+# commit_hash = 249c1e4e31111b54ad2483cfd4cea06c7020c653"#;
 
 fn rustc_output(arg: &str) -> Result<String, Box<dyn Error>> {
     let rustc = env::var("RUSTC").unwrap_or_else(|_| "rustc".into());
@@ -90,6 +90,31 @@ Make sure your `rust-toolchain.toml` file contains the following:
     Ok(())
 }
 
+/// Replace `from` with `to` in a file. Returns an error if the file doesn't exist or if there is nothing
+/// to replace, which means that the patch is outdated and needs to be either updated or removed.
+fn patch_file(path: &Path, from: &str, to: &str) -> Result<(), Box<dyn Error>> {
+    let src = fs::read_to_string(path).map_err(|error| {
+        format!(
+            "error: outdated `rustc_codegen_ssa` patch in `build.rs`, failed to read `{}`: {error}",
+            path.display()
+        )
+    })?;
+    if !src.contains(from) {
+        return Err(format!(
+            "error: outdated `rustc_codegen_ssa` patch in `build.rs`, nothing to replace in `{}`:
+-------------
+{from}
+-------------",
+            path.display()
+        )
+        .into());
+    }
+
+    fs::write(path, src.replace(from, to))?;
+
+    Ok(())
+}
+
 /// Copy `rustc_codegen_ssa` (from the `rustc-dev` component) and patch it to
 /// produce a "pqp" ("pre-`qptr`-patched") version that maintains compatibility
 /// with "legacy" Rust-GPU pointer handling (mainly typed `alloca`s).
@@ -145,8 +170,6 @@ fn generate_pqp_cg_ssa() -> Result<(), Box<dyn Error>> {
 
             // FIXME(eddyb) `regex` crate might be more efficient here.
             src = src.replace("crate::", "crate::maybe_pqp_cg_ssa::");
-            // HACK(eddyb) needed for `fluent` diagnostic identifiers.
-            src = src.replace("codegen_ssa_", "codegen_spirv_");
 
             if relative_path == Path::new("src/lib.rs") {
                 // HACK(eddyb) rewrite line-by-line to comment (and copy) some lines.
@@ -167,115 +190,205 @@ fn generate_pqp_cg_ssa() -> Result<(), Box<dyn Error>> {
                 }
             }
 
-            if relative_path == Path::new("src/back/link.rs") {
-                // HACK(eddyb) remove `windows` dependency (from MSVC linker output
-                // parsing, which `rustc_codegen_spirv` will never invoke anyway).
-                src = src.replace(
-                    "#[cfg(not(windows))]
+            fs::write(out_path, src)?;
+        }
+    }
+
+    // HACK(eddyb) remove `windows` dependency (from MSVC linker output
+    // parsing, which `rustc_codegen_spirv` will never invoke anyway).
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/back/link.rs"),
+        "#[cfg(not(windows))]
 fn escape_linker_output(",
-                    "fn escape_linker_output(",
-                );
-                src = src.replace(
-                    "#[cfg(windows)]
+        "fn escape_linker_output(",
+    )?;
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/back/link.rs"),
+        "#[cfg(windows)]
 fn escape_linker_output(",
-                    "#[cfg(any())]
+        "#[cfg(any())]
 fn escape_linker_output(",
-                );
-                src = src.replace(
-                    "#[cfg(windows)]
+    )?;
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/back/link.rs"),
+        "#[cfg(windows)]
 mod win {",
-                    "#[cfg(any())]
+        "#[cfg(any())]
 mod win {",
-                );
-                // HACK(eddyb) remove `object` dependency (for Windows `raw_dylib`
-                // handling, which `rustc_codegen_spirv` will never invoke anyway).
-                src = src.replace("mod raw_dylib;", "// mod raw_dylib;");
-                src = src.replace(
-                    "
+    )?;
+    // HACK(eddyb) remove `object` dependency (for Windows `raw_dylib`
+    // handling, which `rustc_codegen_spirv` will never invoke anyway).
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/back/link.rs"),
+        "mod raw_dylib;",
+        "// mod raw_dylib;",
+    )?;
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/back/link.rs"),
+        "
         for output_path in raw_dylib::",
-                    "
+        "
         #[cfg(any())]
         for output_path in raw_dylib::",
-                );
-                src = src.replace(
-                    "
-        for link_path in raw_dylib::",
-                    "
-        #[cfg(any())]
-        for link_path in raw_dylib::",
-                );
-            }
-            src = src.replace(
-                "
+    )?;
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/back/link.rs"),
+        "
         for (link_path, as_needed) in raw_dylib::",
-                "
+        "
         #[cfg(any())]
         for (link_path, as_needed) in raw_dylib::",
-            );
-            if relative_path == Path::new("src/back/metadata.rs") {
-                // HACK(eddyb) remove `object` dependency.
-                src = src.replace(
-                    "
+    )?;
+    // HACK(eddyb) remove `object` dependency.
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/back/metadata.rs"),
+        "
 pub(crate) fn create_object_file(sess: &Session) -> Option<write::Object<'static>> {",
-                    "
+        "
 pub(crate) fn create_object_file(_: &Session) -> Option<write::Object<'static>> {
     None
 }
 #[cfg(any())]
 pub(crate) fn create_object_file(sess: &Session) -> Option<write::Object<'static>> {",
-                );
-                src = src.replace(
-                    "
+    )?;
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/back/metadata.rs"),
+        "
 pub(super) fn elf_e_flags(architecture: Architecture, sess: &Session) -> u32 {",
-                    "
+        "
 #[cfg(any())]
 pub(super) fn elf_e_flags(architecture: Architecture, sess: &Session) -> u32 {",
-                );
-            }
+    )?;
 
-            // HACK(eddyb) "typed alloca" patches.
-            if relative_path == Path::new("src/traits/builder.rs") {
-                src = src.replace(
-                    "
+    // HACK(eddyb) "typed alloca" patches.
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/traits/builder.rs"),
+        "
     fn alloca(",
-                    "
+        "
     fn typed_alloca(&mut self, ty: Self::Type, align: Align) -> Self::Value;
     fn alloca(",
-                );
-            } else if relative_path == Path::new("src/mir/place.rs") {
-                src = src.replace(
-                    "Self::alloca_size(bx, layout.size, layout)",
-                    "PlaceValue::new_sized(bx.typed_alloca(bx.cx().backend_type(layout), layout.align.abi), layout.align.abi).with_type(layout)",
-                );
-            } else if relative_path == Path::new("src/mir/operand.rs") {
-                src = src.replace("alloca(field.size,", "typed_alloca(llfield_ty,");
-            }
+    )?;
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/traits/builder.rs"),
+        "
+    fn gep(&mut self, stride: Size, ptr: Self::Value, index: Self::Value) -> Self::Value;
+    fn inbounds_gep(&mut self, stride: Size, ptr: Self::Value, index: Self::Value) -> Self::Value {
+        self.gep(stride, ptr, index)
+    }
+    fn inbounds_nuw_gep(
+        &mut self,
+        stride: Size,
+        ptr: Self::Value,
+        index: Self::Value,
+    ) -> Self::Value {
+        self.inbounds_gep(stride, ptr, index)
+    }
+    fn ptradd(&mut self, ptr: Self::Value, offset: Self::Value) -> Self::Value {
+        self.gep(Size::from_bytes(1), ptr, offset)
+    }
+    fn inbounds_ptradd(&mut self, ptr: Self::Value, offset: Self::Value) -> Self::Value {
+        self.inbounds_gep(Size::from_bytes(1), ptr, offset)
+    }",
+        "
+    fn gep(&mut self, ty: Self::Type, ptr: Self::Value, index: Self::Value) -> Self::Value;
+    fn inbounds_gep(
+        &mut self,
+        ty: Self::Type,
+        ptr: Self::Value,
+        index: Self::Value,
+    ) -> Self::Value;
+    fn inbounds_nuw_gep(
+        &mut self,
+        ty: Self::Type,
+        ptr: Self::Value,
+        index: Self::Value,
+    ) -> Self::Value {
+        self.inbounds_gep(ty, ptr, index)
+    }
+    fn ptradd(&mut self, ptr: Self::Value, offset: Self::Value) -> Self::Value {
+        self.gep(self.cx().type_i8(), ptr, offset)
+    }
+    fn inbounds_ptradd(&mut self, ptr: Self::Value, offset: Self::Value) -> Self::Value {
+        self.inbounds_gep(self.cx().type_i8(), ptr, offset)
+    }",
+    )?;
 
-            // HACK(fee1-dead): our backend type number doesn't always match the type of the value. Should fix?
-            if relative_path == Path::new("src/mir/rvalue.rs") {
-                // Undo rust-lang/rust commit 87bb7c92132495b7cb0d476bc11b10ac27c2ea24
-                // > codegen_ssa: pack small const aggregates into immediate stores
-                src = src.replace(
-                    "
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/mir/place.rs"),
+        "Self::alloca_size(bx, layout.size, layout)",
+        "PlaceValue::new_sized(bx.typed_alloca(bx.cx().backend_type(layout), layout.align), layout.align).with_type(layout)",
+    )?;
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/mir/place.rs"),
+        "bx.inbounds_nuw_gep(layout.size, self.val.llval, llindex)",
+        "bx.inbounds_nuw_gep(bx.cx().backend_type(layout), self.val.llval, llindex);",
+    )?;
+
+    // Avoid `assume(ctpop(tag) == 1)` for enums, where all discriminants are powers of two.
+    // It relies on integer types without signedness, and our `assume` is a noop anyway.
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/mir/operand.rs"),
+        "if vals.iter().all(|val| val.is_power_of_two()) {",
+        "if false && vals.iter().all(|val| val.is_power_of_two()) {",
+    )?;
+
+    // Restore direct aggregate arguments removed by https://github.com/rust-lang/rust/pull/164871.
+    // Our ABI passes aggregates by value even when their operands are `Ref`s.
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/mir/block.rs"),
+        "PassMode::Direct(_) => match op.val {",
+        "PassMode::Direct(_) => match op.val {
+                Ref(place) => {
+                    llargs.push(bx.load(bx.backend_type(arg.layout), place.llval, place.align));
+                }",
+    )?;
+
+    // Undo rust-lang/rust commit 87bb7c92132495b7cb0d476bc11b10ac27c2ea24
+    // > codegen_ssa: pack small const aggregates into immediate stores
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/mir/rvalue.rs"),
+        "
                 if self.try_codegen_const_aggregate_as_immediate(bx, dest, kind, operands) {
                     return;
                 }
 ",
-                    "",
-                );
-                src = src.replace(
-                    "debug_assert_eq!(bx.cx().val_ty(imm), from_backend_ty);",
-                    "",
-                );
-            }
+        "",
+    )?;
+    // HACK(fee1-dead): our backend type number doesn't always match the type of the value. Should fix?
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/mir/rvalue.rs"),
+        "debug_assert_eq!(bx.cx().val_ty(imm), from_backend_ty);",
+        "",
+    )?;
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/mir/rvalue.rs"),
+        "
+                    if !rhs_ty.is_signed() {
+                        bx.inbounds_nuw_gep(pointee_layout.size, lhs, rhs)
+                    } else {
+                        bx.inbounds_gep(pointee_layout.size, lhs, rhs)
+                    }",
+        "
+                    let llty = bx.cx().backend_type(pointee_layout);
+                    if !rhs_ty.is_signed() {
+                        bx.inbounds_nuw_gep(llty, lhs, rhs)
+                    } else {
+                        bx.inbounds_gep(llty, lhs, rhs)
+                    }",
+    )?;
 
-            if relative_path == Path::new("src/mir/mod.rs") {
-                src = src.replace("fx.fill_function_debug_context(&mut start_bx);", "");
-            }
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/mir/mod.rs"),
+        "fx.fill_function_debug_context(&mut start_bx);",
+        "",
+    )?;
 
-            fs::write(out_path, src)?;
-        }
-    }
+    patch_file(
+        &out_pqp_cg_ssa_dir.join("src/mir/intrinsic.rs"),
+        "OperandValue::Immediate(bx.gep(layout.size, ptr, offset))",
+        "OperandValue::Immediate(bx.gep(bx.backend_type(layout), ptr, offset))",
+    )?;
 
     // HACK(eddyb) very basic extraction of deps from original `Cargo.toml`.
     let mut all_extern_crates = cg_ssa_lib_rs_extern_crates;

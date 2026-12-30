@@ -383,7 +383,7 @@ impl SpirvType<'_> {
             Self::Array { element, .. }
             | Self::RuntimeArray { element }
             | Self::Matrix { element, .. } => cx.lookup_type(element).alignof(cx),
-            Self::Pointer { .. } => cx.tcx.data_layout.pointer_align().abi,
+            Self::Pointer { .. } => cx.tcx.data_layout.pointer_align(),
             Self::Image { .. }
             | Self::AccelerationStructureKhr
             | Self::RayQueryKhr

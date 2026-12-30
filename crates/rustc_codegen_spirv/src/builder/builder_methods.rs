@@ -17,7 +17,7 @@ use rustc_abi::{Align, BackendRepr, Scalar, Size, WrappingRange};
 use rustc_apfloat::{Float, Round, Status, ieee};
 use rustc_codegen_ssa::MemFlags;
 use rustc_codegen_ssa::common::{
-    AtomicRmwBinOp, IntPredicate, RealPredicate, SynchronizationScope, TypeKind,
+    AtomicRmwBinOp, IntPredicate, RealPredicate, SynchronizationScope,
 };
 use rustc_codegen_ssa::mir::operand::{OperandRef, OperandValue};
 use rustc_codegen_ssa::mir::place::PlaceRef;
@@ -28,8 +28,8 @@ use rustc_codegen_ssa::traits::{
 use rustc_middle::middle::codegen_fn_attrs::CodegenFnAttrs;
 use rustc_middle::ty::layout::TyAndLayout;
 use rustc_middle::ty::{self, AtomicOrdering, Ty};
-use rustc_span::Span;
 use rustc_span::bug;
+use rustc_span::{DUMMY_SP, Span};
 use rustc_target::callconv::FnAbi;
 use smallvec::SmallVec;
 use std::iter::{self, empty};
@@ -627,7 +627,7 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
         self.cond_br(cond, body_bb, exit_bb);
 
         self.switch_to_block(body_bb);
-        let gep_ptr = self.gep(pat.ty, ptr, &[current_index]);
+        let gep_ptr = self.gep(pat.ty, ptr, current_index);
         self.store(pat, gep_ptr, zero_align);
         let current_index_plus_1 = self.add(current_index, one);
         self.store(current_index_plus_1, index, zero_align);
@@ -877,7 +877,7 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
     }
 
     // NOTE(eddyb) see `ptr_offset_strided`, which this now forwards to.
-    #[instrument(level = "trace", skip(self), fields(ty = ?self.debug_type(ty), ptr, combined_indices = ?combined_indices.iter().map(|x| (self.debug_type(x.ty), x.kind)).collect::<Vec<_>>(), is_inbounds))]
+    #[instrument(level = "trace", skip(self), fields(ty = ?self.debug_type(ty), ptr, index = ?(self.debug_type(index.ty), index.kind), is_inbounds))]
     fn maybe_inbounds_gep(
         &mut self,
         // Represents the type of the element that `ptr` is assumed to point to
@@ -890,33 +890,12 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
         // as the main offset from the base pointer `ptr`, scaled by the size of `ty`.
         // Subsequent indices navigate through nested aggregate types (structs, arrays,
         // vectors, etc.) starting from `ty`.
-        combined_indices: &[SpirvValue],
+        index: SpirvValue,
         // If true, generate an `OpInBoundsAccessChain`, which has stricter requirements
         // but allows more optimization. If false, generate `OpAccessChain`.
         is_inbounds: bool,
     ) -> SpirvValue {
-        // Separate the first index (used for the base offset) from the rest of the
-        // indices (used for navigating within the aggregate type). `ptr_base_index` is
-        // the index applied directly to `ptr`, effectively an offset multiplier based
-        // on the size of `ty`. `indices` are the subsequent indices used to drill down
-        // into fields or elements of `ty`.
-        // https://llvm.org/docs/GetElementPtr.html
-        // "An OpAccessChain instruction is the equivalent of an LLVM getelementptr instruction where the first index element is zero."
-        // https://github.com/gpuweb/gpuweb/issues/33
-        let (&ptr_base_index, indices) = combined_indices.split_first().unwrap();
-
-        // HACK(eddyb) this effectively removes any real support for GEPs with
-        // any `indices` (beyond `ptr_base_index`), which should now be the case
-        // across `rustc_codegen_ssa` (see also comment inside `inbounds_gep`).
-        if !indices.is_empty() {
-            self.fatal(format!(
-                "[RUST-GPU BUG] `inbounds_gep` or `gep` called \
-                 with {} combined indices (expected only 1)",
-                combined_indices.len(),
-            ));
-        }
-
-        self.ptr_offset_strided(ptr, ty, ptr_base_index, is_inbounds)
+        self.ptr_offset_strided(ptr, ty, index, is_inbounds)
     }
 
     /// Array-indexing-like pointer arithmetic, i.e. `(ptr: *T).offset(index)`
@@ -1144,17 +1123,26 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
         // This uses the old llvm emulation to implement saturation
 
         let src_ty = self.cx.val_ty(val);
-        let (float_ty, int_ty) = if self.cx.type_kind(src_ty) == TypeKind::Vector {
-            assert_eq!(
-                self.cx.vector_length(src_ty),
-                self.cx.vector_length(dest_ty)
-            );
-            (self.cx.element_type(src_ty), self.cx.element_type(dest_ty))
+        let (float_ty, int_ty) = if let (
+            SpirvType::Vector {
+                element: src_elem,
+                count: src_count,
+                ..
+            },
+            SpirvType::Vector {
+                element: dst_elem,
+                count: dst_count,
+                ..
+            },
+        ) = (self.cx.lookup_type(src_ty), self.cx.lookup_type(dest_ty))
+        {
+            assert_eq!(src_count, dst_count);
+            (src_elem, dst_elem)
         } else {
             (src_ty, dest_ty)
         };
-        let int_width = self.cx().int_width(int_ty);
-        let float_width = self.cx().float_width(float_ty);
+        let int_width = self.cx().int_width(int_ty).unwrap();
+        let float_width = self.cx().float_type(float_ty).unwrap().size().bits();
         // LLVM's fpto[su]i returns undef when the input x is infinite, NaN, or does not fit into the
         // destination integer type after rounding towards zero. This `undef` value can cause UB in
         // safe code (see issue #10184), so we implement a saturating conversion on top of it:
@@ -1260,8 +1248,8 @@ impl<'a, 'tcx> Builder<'a, 'tcx> {
         // into each lane of the vector.  The algorithm stays the same, we are just using the
         // same constant across all lanes.
         let maybe_splat = |bx: &mut Self, val| {
-            if bx.cx().type_kind(dest_ty) == TypeKind::Vector {
-                bx.vector_splat(bx.vector_length(dest_ty), val)
+            if let SpirvType::Vector { count, .. } = self.cx.lookup_type(src_ty) {
+                bx.vector_splat(count as u64, val)
             } else {
                 val
             }
@@ -1914,7 +1902,14 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
         self.declare_func_local_var(ty, align)
     }
     fn alloca(&mut self, size: Size, align: Align) -> Self::Value {
-        self.declare_func_local_var(self.type_array(self.type_i8(), size.bytes()), align)
+        self.declare_func_local_var(
+            SpirvType::Array {
+                element: self.type_i8(),
+                count: self.constant_u64(DUMMY_SP, size.bytes()),
+            }
+            .def(DUMMY_SP, self),
+            align,
+        )
     }
 
     fn load(&mut self, ty: Self::Type, ptr: Self::Value, _align: Align) -> Self::Value {
@@ -1984,7 +1979,7 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
             let b_offset = a
                 .primitive()
                 .size(self)
-                .align_to(b.primitive().default_align(self).abi);
+                .align_to(b.primitive().default_align(self));
 
             let mut load = |i, scalar: Scalar, align| {
                 let llptr = if i == 0 {
@@ -2029,7 +2024,7 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
         let align = dest.val.align.restrict_for_offset(elem_layout.size);
 
         for i in 0..count {
-            let current = self.inbounds_gep(elem_ty, start, &[self.const_usize(i)]);
+            let current = self.inbounds_gep(elem_ty, start, self.const_usize(i));
             cg_elem.val.store(
                 self,
                 PlaceRef::new_sized_aligned(current, cg_elem.layout, align),
@@ -2050,15 +2045,13 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
         // ignore
     }
 
-    fn store(&mut self, val: Self::Value, ptr: Self::Value, _align: Align) -> Self::Value {
+    fn store(&mut self, val: Self::Value, ptr: Self::Value, _align: Align) {
         let (ptr, access_ty) = self.adjust_pointer_for_typed_access(ptr, val.ty);
         let val = self.bitcast(val, access_ty);
 
         self.emit()
             .store(ptr.def(self), val.def(self), None, empty())
             .unwrap();
-        // FIXME(eddyb) this is meant to be a handle the store instruction itself.
-        val
     }
 
     fn store_with_flags(
@@ -2067,12 +2060,12 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
         ptr: Self::Value,
         align: Align,
         flags: MemFlags,
-    ) -> Self::Value {
+    ) {
         let allowed_flags = MemFlags::CAPTURES_READ_ONLY;
         if !(flags & !allowed_flags).is_empty() {
             self.err(format!("store_with_flags is not supported yet: {flags:?}"));
         }
-        self.store(val, ptr, align)
+        self.store(val, ptr, align);
     }
 
     fn atomic_store(
@@ -2100,30 +2093,17 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
             .unwrap();
     }
 
-    fn gep(&mut self, ty: Self::Type, ptr: Self::Value, indices: &[Self::Value]) -> Self::Value {
-        self.maybe_inbounds_gep(ty, ptr, indices, false)
+    fn gep(&mut self, ty: Self::Type, ptr: Self::Value, index: Self::Value) -> Self::Value {
+        self.maybe_inbounds_gep(ty, ptr, index, false)
     }
 
     fn inbounds_gep(
         &mut self,
         ty: Self::Type,
         ptr: Self::Value,
-        indices: &[Self::Value],
+        index: Self::Value,
     ) -> Self::Value {
-        // HACK(eddyb) effectively a backport of this `gep [0, i]` -> `gep [i]`
-        // PR: https://github.com/rust-lang/rust/pull/134117 to even earlier
-        // nightlies - and that PR happens to remove the last GEP that can be
-        // emitted with any "structured" (struct/array) indices, beyond the
-        // "first index" (which acts as `<*T>::offset` aka "pointer arithmetic").
-        if let &[ptr_base_index, structured_index] = indices
-            && self.builder.lookup_const_scalar(ptr_base_index) == Some(0)
-            && let SpirvType::Array { element, .. } | SpirvType::RuntimeArray { element, .. } =
-                self.lookup_type(ty)
-        {
-            return self.maybe_inbounds_gep(element, ptr, &[structured_index], true);
-        }
-
-        self.maybe_inbounds_gep(ty, ptr, indices, true)
+        self.maybe_inbounds_gep(ty, ptr, index, true)
     }
     // intcast has the logic for dealing with bools, so use that
     fn trunc(&mut self, val: Self::Value, dest_ty: Self::Type) -> Self::Value {
@@ -3098,15 +3078,23 @@ impl<'a, 'tcx> BuilderMethods<'a, 'tcx> for Builder<'a, 'tcx> {
         .with_type(result_type)
     }
 
-    fn vector_splat(&mut self, num_elts: usize, elt: Self::Value) -> Self::Value {
+    fn vector_splat(&mut self, num_elts: u64, elt: Self::Value) -> Self::Value {
+        let num_elts = u32::try_from(num_elts).unwrap();
         let result_type =
-            SpirvType::simd_vector(self, self.span(), self.lookup_type(elt.ty), num_elts as u32)
+            SpirvType::simd_vector(self, self.span(), self.lookup_type(elt.ty), num_elts)
                 .def(self.span(), self);
         if self.builder.lookup_const(elt).is_some() {
-            self.constant_composite(result_type, iter::repeat_n(elt.def(self), num_elts))
+            self.constant_composite(
+                result_type,
+                iter::repeat_n(elt.def(self), num_elts as usize),
+            )
         } else {
             self.emit()
-                .composite_construct(result_type, None, iter::repeat_n(elt.def(self), num_elts))
+                .composite_construct(
+                    result_type,
+                    None,
+                    iter::repeat_n(elt.def(self), num_elts as usize),
+                )
                 .unwrap()
                 .with_type(result_type)
         }

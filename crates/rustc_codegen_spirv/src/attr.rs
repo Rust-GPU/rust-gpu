@@ -5,11 +5,12 @@
 use crate::codegen_cx::CodegenCx;
 use crate::symbols::Symbols;
 use rspirv::spirv::{BuiltIn, ExecutionMode, ExecutionModel, StorageClass};
-use rustc_ast::{LitKind, MetaItemInner, MetaItemLit};
-use rustc_attr_ir::Attribute;
+use rustc_ast::attr::AttributeExt;
+use rustc_ast::{LitKind, MetaItemInner, MetaItemKind, MetaItemLit};
 use rustc_attr_ir::target::{MethodKind, Target};
+use rustc_attr_ir::{AttrArgs, Attribute};
 use rustc_hir as hir;
-use rustc_hir::def_id::LocalModId;
+use rustc_hir::def_id::{DefId, LocalModId};
 use rustc_hir::intravisit::{self, Visitor};
 use rustc_hir::{CRATE_HIR_ID, HirId};
 use rustc_middle::hir::nested_filter;
@@ -563,7 +564,7 @@ where
         .map(move |attr| {
             // parse the #[rust_gpu::spirv(...)] attr and return the inner list
             match attr {
-                Attribute::Unparsed(item) => {
+                Attribute::Tool(item) => {
                     // #[...]
                     let s = &item.path.segments;
                     if let Some(rust_gpu) = s.get(0) && *rust_gpu == sym.rust_gpu {
@@ -571,13 +572,14 @@ where
                         match s.get(1) {
                             Some(command) if *command == sym.spirv_attr_with_version => {
                                 // #[rust_gpu::spirv ...]
-                                if let Some(args) = attr.meta_item_list() {
+                                if let AttrArgs::Delimited(dargs) = &item.args
+                                    && let Some(args) = MetaItemKind::list_from_tokens(dargs.tokens.clone()) {
                                     // #[rust_gpu::spirv(...)]
                                     Ok(parse_spirv_attr(sym, args.iter()))
                                 } else {
                                     // #[rust_gpu::spirv]
                                     Err((
-                                        attr.span(),
+                                        item.span,
                                         "#[spirv(..)] attribute must have at least one argument"
                                             .to_string(),
                                     ))
@@ -589,21 +591,18 @@ where
                                     // #[rust_gpu::vector::v1]
                                     Some(version) if *version == sym.v1 => {
                                         Ok(SmallVec::from_iter([
-                                            Ok((attr.span(), SpirvAttribute::IntrinsicType(IntrinsicType::Vector)))
+                                            Ok((item.span, SpirvAttribute::IntrinsicType(IntrinsicType::Vector)))
                                         ]))
                                     },
-                                    _ => Err((
-                                        attr.span(),
-                                        "unknown `rust_gpu::vector` version, expected `rust_gpu::vector::v1`"
-                                            .to_string(),
+                                    _ => Err((item.span,
+                                        "unknown `rust_gpu::vector` version, expected `rust_gpu::vector::v1`".to_string()
                                     )),
                                 }
                             }
                             _ => {
                                 // #[rust_gpu::...] but not a know version
                                 let spirv = sym.spirv_attr_with_version.as_str();
-                                Err((
-                                    attr.span(),
+                                Err((item.span,
                                     format!("unknown `rust_gpu` attribute, expected `rust_gpu::{spirv}`. \
                                 Do the versions of `spirv-std` and `rustc_codegen_spirv` match?"),
                                 ))
@@ -614,7 +613,7 @@ where
                         Ok(Default::default())
                     }
                 }
-                Attribute::Parsed(_) => Ok(Default::default()),
+                _ => Ok(Default::default()),
             }
         })
         .flat_map(|result| {
@@ -899,4 +898,30 @@ fn parse_entry_attrs(
         _ => {}
     }
     Ok(entry)
+}
+
+pub trait TyCtxtAttrExt<'tcx>: Sized {
+    /// Removed in <https://github.com/rust-lang/rust/pull/164744>
+    fn get_attrs_by_path(
+        self,
+        did: DefId,
+        attr: &[Symbol],
+    ) -> impl Iterator<Item = &'tcx Attribute>;
+}
+
+impl<'tcx> TyCtxtAttrExt<'tcx> for TyCtxt<'tcx> {
+    fn get_attrs_by_path(
+        self,
+        did: DefId,
+        attr: &[Symbol],
+    ) -> impl Iterator<Item = &'tcx Attribute> {
+        let filter_fn = move |a: &&Attribute| a.path_matches(attr);
+        if let Some(did) = did.as_local() {
+            self.hir_attrs(self.local_def_id_to_hir_id(did))
+                .iter()
+                .filter(filter_fn)
+        } else {
+            self.attrs_for_def(did).iter().filter(filter_fn)
+        }
+    }
 }

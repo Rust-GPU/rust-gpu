@@ -1,7 +1,7 @@
 //! This file is responsible for translation from rustc tys (`TyAndLayout`) to spir-v types. It's
 //! surprisingly difficult.
 
-use crate::attr::{AggregatedSpirvAttributes, IntrinsicType};
+use crate::attr::{AggregatedSpirvAttributes, IntrinsicType, TyCtxtAttrExt};
 use crate::codegen_cx::CodegenCx;
 use crate::maybe_pqp_cg_ssa::traits::ConstCodegenMethods as _;
 use crate::spirv_type::{SpirvType, name_type_id};
@@ -14,13 +14,11 @@ use rustc_abi::{
 use rustc_data_structures::fx::FxHashMap;
 use rustc_errors::ErrorGuaranteed;
 use rustc_index::Idx;
-use rustc_middle::ty::consts::ConstExt;
 use rustc_middle::ty::layout::{FnAbiOf, LayoutOf, TyAndLayout};
 use rustc_middle::ty::{
-    self, Const, CoroutineArgs, CoroutineArgsExt as _, FloatTy, IntTy, PolyFnSig, Ty, TyCtxt,
-    TyKind, UintTy, ValTreeKindExt,
+    self, Const, CoroutineArgs, CoroutineArgsExt as _, FloatTy, GenericArgs, IntTy, PolyFnSig,
+    ScalarInt, Ty, TyCtxt, TyKind, UintTy, ValTreeKindExt,
 };
-use rustc_middle::ty::{GenericArgsRef, ScalarInt};
 use rustc_middle::util::Providers;
 use rustc_session::config::OptLevel;
 use rustc_span::DUMMY_SP;
@@ -290,7 +288,9 @@ impl<'tcx> ConvSpirvType<'tcx> for FnAbi<'tcx, Ty<'tcx>> {
         let return_type = match self.ret.mode {
             PassMode::Ignore => SpirvType::Void.def(span, cx),
             PassMode::Direct(_) | PassMode::Pair(..) => self.ret.layout.spirv_type(span, cx),
-            PassMode::Cast { .. } | PassMode::Indirect { .. } => span_bug!(
+            PassMode::Cast { .. }
+            | PassMode::Indirect { .. }
+            | PassMode::IndirectUnsized { .. } => span_bug!(
                 span,
                 "query hooks should've made this `PassMode` impossible: {:#?}",
                 self.ret
@@ -306,7 +306,9 @@ impl<'tcx> ConvSpirvType<'tcx> for FnAbi<'tcx, Ty<'tcx>> {
                     argument_types.push(scalar_pair_element_backend_type(cx, span, arg.layout, 1));
                     continue;
                 }
-                PassMode::Cast { .. } | PassMode::Indirect { .. } => span_bug!(
+                PassMode::Cast { .. }
+                | PassMode::Indirect { .. }
+                | PassMode::IndirectUnsized { .. } => span_bug!(
                     span,
                     "query hooks should've made this `PassMode` impossible: {:#?}",
                     arg
@@ -345,7 +347,7 @@ fn sole_structural_newtype_field<'tcx>(
     // perfectly, in every way that could potentially affect ABI.
     (layout.fields.offset(i) == Size::ZERO
         && field.size == layout.size
-        && field.align.abi == layout.align.abi
+        && field.align == layout.align
         && field.backend_repr.eq_up_to_validity(&layout.backend_repr))
     .then_some(field)
 }
@@ -418,7 +420,7 @@ impl<'tcx> ConvSpirvType<'tcx> for TyAndLayout<'tcx> {
                 let b_offset = a
                     .primitive()
                     .size(cx)
-                    .align_to(b.primitive().default_align(cx).abi);
+                    .align_to(b.primitive().default_align(cx));
                 let a = trans_scalar(cx, span, *self, a, a_offset);
                 let b = trans_scalar(cx, span, *self, b, b_offset);
                 let size = if self.is_unsized() {
@@ -439,7 +441,7 @@ impl<'tcx> ConvSpirvType<'tcx> for TyAndLayout<'tcx> {
                 SpirvType::Adt {
                     def_id: def_id_for_spirv_type_adt(*self),
                     size,
-                    align: self.align.abi,
+                    align: self.align,
                     field_types: &[a, b],
                     field_offsets: &[a_offset, b_offset],
                     field_names: if field_names.len() == 2 {
@@ -456,7 +458,7 @@ impl<'tcx> ConvSpirvType<'tcx> for TyAndLayout<'tcx> {
                     element: elem_spirv,
                     count: count.as_u32(),
                     size: self.size,
-                    align: self.align.abi,
+                    align: self.align,
                 }
                 .def(span, cx)
             }
@@ -507,7 +509,7 @@ pub fn scalar_pair_element_backend_type<'tcx>(
         1 => a
             .primitive()
             .size(cx)
-            .align_to(b.primitive().default_align(cx).abi),
+            .align_to(b.primitive().default_align(cx)),
         _ => unreachable!(),
     };
     trans_scalar(cx, span, ty, [a, b][index], offset)
@@ -638,7 +640,7 @@ fn trans_aggregate<'tcx>(cx: &CodegenCx<'tcx>, span: Span, ty: TyAndLayout<'tcx>
         SpirvType::Adt {
             def_id: def_id_for_spirv_type_adt(ty),
             size: Some(Size::ZERO),
-            align: ty.align.abi,
+            align: ty.align,
             field_types: &[],
             field_offsets: &[],
             field_names: None,
@@ -741,7 +743,7 @@ fn trans_struct_or_union<'tcx>(
     union_case: Option<FieldIdx>,
 ) -> Word {
     let size = if ty.is_unsized() { None } else { Some(ty.size) };
-    let align = ty.align.abi;
+    let align = ty.align;
     // FIXME(eddyb) use `AccumulateVec`s just like `rustc` itself does.
     let mut field_types = Vec::new();
     let mut field_offsets = Vec::new();
@@ -919,7 +921,7 @@ fn trans_intrinsic_type<'tcx>(
     cx: &CodegenCx<'tcx>,
     span: Span,
     ty: TyAndLayout<'tcx>,
-    args: GenericArgsRef<'tcx>,
+    args: GenericArgs<'tcx>,
     intrinsic_type_attr: IntrinsicType,
 ) -> Result<Word, ErrorGuaranteed> {
     trait FromScalarInt: Sized {
@@ -1203,7 +1205,7 @@ fn trans_intrinsic_type<'tcx>(
                 element,
                 count,
                 size: ty.size,
-                align: ty.align.abi,
+                align: ty.align,
             }
             .def(span, cx))
         }
@@ -1216,7 +1218,7 @@ fn trans_glam_like_struct<'tcx>(
     cx: &CodegenCx<'tcx>,
     span: Span,
     ty: TyAndLayout<'tcx>,
-    args: GenericArgsRef<'tcx>,
+    args: GenericArgs<'tcx>,
     err_attr_name: &str,
 ) -> Result<(Word, u32), ErrorGuaranteed> {
     let tcx = cx.tcx;
