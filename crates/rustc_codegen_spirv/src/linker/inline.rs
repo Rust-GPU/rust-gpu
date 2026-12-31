@@ -1178,14 +1178,15 @@ fn fuse_trivial_branches(function: &mut Function) {
 }
 
 fn compute_preds(blocks: &[Block]) -> Vec<Vec<usize>> {
+    let label_to_idx = blocks
+        .iter()
+        .enumerate()
+        .map(|(idx, block)| (block.label_id().unwrap(), idx))
+        .collect::<FxHashMap<_, _>>();
     let mut result = vec![vec![]; blocks.len()];
     for (source_idx, source) in blocks.iter().enumerate() {
         for dest_id in outgoing_edges(source) {
-            let dest_idx = blocks
-                .iter()
-                .position(|b| b.label_id().unwrap() == dest_id)
-                .unwrap();
-            result[dest_idx].push(source_idx);
+            result[label_to_idx[&dest_id]].push(source_idx);
         }
     }
     result
