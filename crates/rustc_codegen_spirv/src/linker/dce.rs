@@ -162,7 +162,7 @@ pub fn dce_phi(blocks: &mut FxIndexMap<impl Eq + Hash, &mut Block>) {
     }
 }
 
-fn instruction_is_pure(inst: &Instruction) -> bool {
+pub fn instruction_is_pure(inst: &Instruction) -> bool {
     use Op::*;
     match inst.class.opcode {
         Nop
