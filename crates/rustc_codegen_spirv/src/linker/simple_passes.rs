@@ -1,7 +1,7 @@
 use super::{get_name, get_names};
 use crate::custom_insts::{CUSTOM_EXT_INST_SET, CustomOp};
-use rspirv::dr::{Block, Function, Module};
-use rspirv::spirv::{Decoration, ExecutionModel, Op, Word};
+use rspirv::dr::{Block, Function, Module, Operand};
+use rspirv::spirv::{Decoration, ExecutionModel, FunctionControl, Op, Word};
 use rustc_codegen_spirv_types::Capability;
 use rustc_data_structures::fx::{FxHashMap, FxHashSet};
 use rustc_session::Session;
@@ -382,6 +382,7 @@ pub fn remove_aborts(module: &mut Module) {
     };
 
     for func in &mut module.functions {
+        let mut any_removed = false;
         for block in &mut func.blocks {
             if let [.., last_normal_inst, terminator_inst] = &block.instructions[..]
                 && last_normal_inst.class.opcode == Op::ExtInst
@@ -390,7 +391,21 @@ pub fn remove_aborts(module: &mut Module) {
             {
                 assert_eq!(terminator_inst.class.opcode, Op::Unreachable);
                 block.instructions.remove(block.instructions.len() - 2);
+                any_removed = true;
             }
+        }
+
+        // Functions that only panic (e.g. `core::panicking::panic_bounds_check`) still have to be
+        // inlined, as calling them would hide `OpUnreachable` from optimizations in the caller.
+        let may_return = func.blocks.iter().any(|block| {
+            matches!(
+                block.instructions.last().unwrap().class.opcode,
+                Op::Return | Op::ReturnValue
+            )
+        });
+        if any_removed && !may_return {
+            func.def.as_mut().unwrap().operands[0] =
+                Operand::FunctionControl(FunctionControl::INLINE);
         }
     }
 }
